@@ -1,5 +1,5 @@
 import Matter from 'matter-js';
-import { SHAPES, W, H, type Shape, type Slot } from './shapes';
+import { SHAPES, W, H, TOP, type Shape, type Slot } from './shapes';
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 
 export interface Coin {
@@ -77,7 +77,7 @@ export class Arena {
     if (f !== 1) Body.scale(c.body, f, f);
     c.rank = rank;
   }
-  private spawnPoint() { const s = this.shape.spawn; return { x: s.x + (Math.random() - 0.5) * s.w, y: -20 - Math.random() * 60 }; }
+  private spawnPoint() { const s = this.shape.spawn; return { x: s.x + (Math.random() - 0.5) * s.w, y: TOP - 16 - Math.random() * 50 }; }
   private respawn(c: Coin, fell: boolean): void {
     this.on.respawn?.(c, c.body.position.x, c.body.position.y, fell);
     Body.setPosition(c.body, this.spawnPoint()); Body.setVelocity(c.body, { x: (Math.random() - 0.5) * 3, y: 0 });

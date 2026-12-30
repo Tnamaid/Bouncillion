@@ -65,7 +65,7 @@ export const TREE: Node[] = [
   n('fortune', 'f6', 'Or pur', 'Une pièce rare paie 10 fois de plus par niveau.', 5, 8, 2.6, ['f3'], 2, 2),
   n('fortune', 'f7', 'Dédoublement', 'Sur un critique, la pièce se dédouble pendant 4 s.', 1, 60, 1, ['f4'], 0, 3, true),
   n('fortune', 'f8', 'Pluie dorée', 'Toutes les 60 s, toutes les pièces deviennent rares pendant 6 s.', 1, 90, 1, ['f6'], 2, 3, true),
-  n('fortune', 'f9', 'Collection', 'La refonte donne 15 % de jetons en plus par niveau.', 5, 30, 2.8, ['f5'], 1, 3),
+  n('fortune', 'f9', 'Collection', 'Le prestige donne 15 % de jetons en plus par niveau.', 5, 30, 2.8, ['f5'], 1, 3),
   n('fortune', 'f10', 'Veine infinie', 'Tous les gains ×2 par niveau. Sans limite.', Infinity, 150, 3.2, ['f7', 'f8', 'f9'], 1, 4),
 
   n('auto', 'a1', 'Pièces en série', 'Ajoute des pièces automatiquement.', 1, 2, 1, [], 1, 0),
@@ -75,8 +75,8 @@ export const TREE: Node[] = [
   n('auto', 'a5', 'Installateur', 'Pose les nouveaux trampolines automatiquement.', 1, 12, 1, ['a2', 'a3'], 1, 2),
   n('auto', 'a6', 'Nuit longue', 'Gains hors ligne pendant 4 h de plus par niveau.', 4, 6, 2.2, ['a3'], 2, 2),
   n('auto', 'a7', "Chef d'orchestre", "L'automatisation travaille dans toutes les maps à la fois.", 1, 50, 1, ['a4'], 0, 3, true),
-  n('auto', 'a8', 'Héritage', 'Après une refonte, garde 20 % des niveaux de tes trampolines.', 1, 90, 1, ['a6'], 2, 3, true),
-  n('auto', 'a9', 'Coup de pouce', 'Commence chaque refonte avec 1 000 fois plus d\'argent par niveau.', 5, 20, 2.6, ['a5'], 1, 3),
+  n('auto', 'a8', 'Héritage', 'Après un prestige, garde 20 % des niveaux de tes trampolines.', 1, 90, 1, ['a6'], 2, 3, true),
+  n('auto', 'a9', 'Coup de pouce', 'Commence après chaque prestige avec 1 000 fois plus d\'argent par niveau.', 5, 20, 2.6, ['a5'], 1, 3),
   n('auto', 'a10', 'Réseau infini', 'Tous les gains ×2 par niveau. Sans limite.', Infinity, 150, 3.2, ['a7', 'a8', 'a9'], 1, 4),
 ];
 export const NODE: Record<string, Node> = Object.fromEntries(TREE.map(x => [x.id, x]));

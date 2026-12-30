@@ -14,7 +14,7 @@ for (let t = 0; t < HOURS * 3600; t++) {
   s.time++; s.runTime++; E.earn(s, rate()); since++;
   let bought = false;
   const nm = E.nextMap(s);
-  if (nm > 0 && E.unlockMap(s, nm)) { log(`map ${MAPS[nm].name} (refontes ${s.refontes})`); bought = true; }
+  if (nm > 0 && E.unlockMap(s, nm)) { log(`map ${MAPS[nm].name} (prestiges ${s.refontes})`); bought = true; }
   // va sur la map la plus rentable
   let bm = 0, br = D(-1); s.maps.forEach((m, i) => { if (m.unlocked) { const r = E.mapRate(s, i); if (r.gt(br)) { br = r; bm = i; } } });
   s.current = bm;
@@ -47,9 +47,9 @@ for (let t = 0; t < HOURS * 3600; t++) {
   const pm = g.div(s.runTime);
   if (pm.gt(bestGain)) { bestGain = pm; since = 0; }
   if (g.gte(lastG.mul(1.5)) && s.runTime > 900 && since > 120) {
-    if (true) log(`refonte ${s.refontes + 1} : +${fmt(g)} jetons, gagné ${fmt(s.run)}, attente max ${worstGap} s`);
+    if (true) log(`prestige ${s.refontes + 1} : +${fmt(g)} jetons, gagné ${fmt(s.run)}, attente max ${worstGap} s`);
     lastG = g; E.refonte(s); bestGain = D(0); since = 0; worstGap = idleGap = 0;
     for (let c = 0; c < 500; c++) { const o = TREE.filter(x => E.nodeBuyable(s, x.id)).sort((a, b) => E.nodeCost(s, a.id).cmp(E.nodeCost(s, b.id)))[0]; if (!o) break; E.buyNode(s, o.id); }
   }
-  if (t % 3600 === 1800 || [60, 180, 300, 600, 900].includes(t)) log(`… argent/s ${fmt(rate())}, niveaux ${s.maps.filter(m => m.unlocked).map(E.mapLevel)}, pièces ${s.maps.filter(m => m.unlocked).map(m => m.coins.length)} (rang ${Math.max(...s.maps[0].coins) + 1}), refontes ${s.refontes}, nœuds ${Object.keys(s.tree).length}, 1re refonte dispo ${fmt(g)}`);
+  if (t % 3600 === 1800 || [60, 180, 300, 600, 900].includes(t)) log(`… argent/s ${fmt(rate())}, niveaux ${s.maps.filter(m => m.unlocked).map(E.mapLevel)}, pièces ${s.maps.filter(m => m.unlocked).map(m => m.coins.length)} (rang ${Math.max(...s.maps[0].coins) + 1}), prestiges ${s.refontes}, nœuds ${Object.keys(s.tree).length}, 1re refonte dispo ${fmt(g)}`);
 }

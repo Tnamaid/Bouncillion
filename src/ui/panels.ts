@@ -7,7 +7,7 @@ import { thumb } from './draw';
 import { chord, click } from './sound';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const TITLES: Record<string, string> = { maps: 'Maps', tree: 'Arbre', melt: 'Refonte', opts: 'Réglages' };
+const TITLES: Record<string, string> = { maps: 'Maps', tree: 'Arbre', melt: 'Prestige', opts: 'Réglages' };
 const BR: [Branch, string][] = [['physique', 'Physique'], ['fortune', 'Fortune'], ['auto', 'Automatisation']];
 export interface Hooks { play(): Play; go(map: number): void; load(s: E.State): void; save(): void; toast(t: string): void }
 
@@ -36,8 +36,8 @@ export function panels(h: Hooks) {
   document.querySelectorAll<HTMLElement>('[data-b]').forEach(b => b.addEventListener('click', () => { branch = b.dataset.b as Branch; sel = TREE.find(x => x.branch === branch)!.id; build(); update(); }));
   tree.addEventListener('click', e => { const n = (e.target as Element).closest<HTMLElement>('[data-n]'); if (n) { sel = n.dataset.n!; update(); } });
   $('detail').querySelector('button')!.addEventListener('click', () => { if (E.buyNode(st(), sel)) { chord(3); h.play().sync(); h.save(); update(); } });
-  // Refonte
-  $('p-melt').innerHTML = `<p>Fonds tout ce que tu as gagné en jetons. Ils servent dans l'arbre et restent pour toujours. Rien ne t'oblige à le faire : plus tu attends, plus tu en reçois.</p><div><p class="huge"></p><p class="sub"></p></div><dl><div><dt>Remis à zéro</dt><dd>Argent, pièces et trampolines</dd></div><div><dt>Conservé</dt><dd>Maps débloquées, arbre, jetons</dd></div></dl><button class="btn"></button>`;
+  // Prestige
+  $('p-melt').innerHTML = `<p>Échange tout ce que tu as gagné contre des jetons. Ils servent dans l'arbre et restent pour toujours. Rien ne t'oblige à le faire : plus tu attends, plus tu en reçois.</p><div><p class="huge"></p><p class="sub"></p></div><dl><div><dt>Remis à zéro</dt><dd>Argent, pièces et trampolines</dd></div><div><dt>Conservé</dt><dd>Maps débloquées, arbre, jetons</dd></div></dl><button class="btn"></button>`;
   $('p-melt').querySelector('button')!.addEventListener('click', () => {
     if (armed !== 'melt') { armed = 'melt'; update(); return; }
     armed = ''; const g = E.refonteGain(st());
@@ -106,13 +106,13 @@ export function panels(h: Hooks) {
       const p = $('p-melt'), b = p.querySelector('button')!, ok = gain.gte(1);
       set(p.querySelector('.huge'), `+${fmt(gain)}`);
       set(p.querySelector('.sub'), ok ? `jetons pour ${fmt(s.run)} gagnés en ${fmtTime(s.runTime)}` : `Possible à partir de ${fmt(D(1e9))} gagnés. Tu en es à ${fmt(s.run)}.`);
-      b.disabled = !ok; b.classList.toggle('red', armed === 'melt'); set(b, !ok ? 'Pas encore' : armed === 'melt' ? 'Oui, tout refondre' : 'Refondre');
+      b.disabled = !ok; b.classList.toggle('red', armed === 'melt'); set(b, !ok ? 'Pas encore' : armed === 'melt' ? 'Oui, tout échanger' : 'Faire un prestige');
     } else if (open === 'opts') {
       document.querySelectorAll<HTMLButtonElement>('[data-o]').forEach(b => {
         const o = b.dataset.o!, lock = AUTO[o] && !E.lv(s, AUTO[o]), on = o === 'sound' ? s.sound : o === 'calm' ? s.calm : s.auto[o as E.AutoKey];
         b.disabled = !!lock; b.setAttribute('aria-pressed', String(!lock && on)); set(b.querySelector('em'), lock ? 'Dans l\'arbre' : on ? 'Oui' : 'Non');
       });
-      set($('stats'), `Record : ${fmt(s.best)}. Temps de jeu : ${fmtTime(s.time)}. Refontes : ${s.refontes}. Gains hors ligne : ${fmtTime(offlineCap(s))} au plus.`);
+      set($('stats'), `Record : ${fmt(s.best)}. Temps de jeu : ${fmtTime(s.time)}. Prestiges : ${s.refontes}. Gains hors ligne : ${fmtTime(offlineCap(s))} au plus.`);
       set($('wipe'), armed === 'wipe' ? 'Oui, tout effacer' : 'Recommencer de zéro');
     }
   }

@@ -4,7 +4,7 @@ import { MAPS, NODE, TREE, TUNE as T } from './content';
 export interface MapState {
   unlocked: boolean;
   coins: number[];   // rang de chaque pièce
-  bought: number;    // pièces achetées depuis la refonte
+  bought: number;    // pièces achetées depuis le prestige
   levels: number[];  // niveau de chaque trampoline, 0 = pas encore posé
   eff: number;       // rebonds payés par pièce et par seconde, mesurés
 }
@@ -168,7 +168,7 @@ export function buyNode(s: State, id: string): boolean {
 }
 export const anyNode = (s: State): boolean => TREE.some(x => nodeBuyable(s, x.id));
 
-// ── Refonte ──────────────────────────────────────────────────────────────
+// ── Prestige ──────────────────────────────────────────────────────────────
 export function refonteGain(s: State): D {
   if (s.run.lt(T.tokenBase)) return D(0);
   return s.run.div(T.tokenBase).pow(T.tokenPow).mul(T.tokenMul * (1 + 0.15 * lv(s, 'f9'))).floor();

@@ -1,6 +1,6 @@
 import './ui/style.css';
 import { fmt, fmtTime, type D } from './core/num';
-import { MAPS } from './core/content';
+import { MAPS, TUNE } from './core/content';
 import * as E from './core/economy';
 import { deserialize, offline, serialize } from './core/save';
 import { Play } from './play';
@@ -69,9 +69,9 @@ function start(data: any): void {
     btn('slot', n < 0 ? 'tous posés' : `${n + 1}ᵉ sur ${m.levels.length}`, n < 0 ? null : E.slotCost(i, n));
     $('uphint').hidden = k >= 0; $('upinfo').hidden = $('b-up').hidden = k < 0;
     if (k >= 0) {
-      const l = m.levels[k], g = E.power(k, l + 1).div(E.power(k, l)).toNumber();
-      set($('upinfo').children[0], `Trampoline n° ${k + 1}, niveau ${l}`);
-      set($('upinfo').children[1], `Au niveau ${l + 1} : ${g >= 2 ? `gains ×${g.toFixed(1).replace('.', ',')}` : `gains +${Math.round((g - 1) * 100)} %`}`);
+      const l = m.levels[k], step = (Math.floor(l / TUNE.powerStep) + 1) * TUNE.powerStep;
+      set($('upinfo').children[0], `Trampoline ${k + 1}, niv. ${l}`);
+      set($('upinfo').children[1], l + 1 === step ? 'Prochain niveau : gains ×2 !' : `Gains ×2 au niveau ${step}`);
       btn('up', null, E.upCost(s, i, k));
     }
     setSound(s.sound);

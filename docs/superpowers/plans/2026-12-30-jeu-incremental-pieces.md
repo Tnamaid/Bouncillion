@@ -15,7 +15,7 @@
 - 40 pièces au maximum au départ. Pièce coincée : 1,5 s immobile ou 6 s sans trampoline.
 - Bonus de map : +2 % par niveau, ×2 tous les 25 niveaux, vers les autres maps seulement.
 - Map quittée : 50 % du rendement. Hors ligne : 8 h au départ. Sauvegarde toutes les 10 s.
-- La refonte est toujours confirmée par le joueur, jamais automatique.
+- Le prestige est toujours confirmé par le joueur, jamais automatique.
 
 ## Review Focus
 1. Sauvegarde absente, abîmée ou stockage refusé : le jeu démarre quand même (tâche 3).
@@ -26,9 +26,9 @@
 
 ## Tâches
 - [x] **1. Nombres** `core/num.ts` : `fmt(n: Decimal): string`. Tests : 999 → « 999 », 1234 → « 1,23 K », 1e15 → « 1 aa », 1e18 → « 1 ab », 1e400 fini.
-- [x] **2. Économie** `core/content.ts`, `core/economy.ts` : coûts, achats, fusion, bonus croisés, déblocage, arbre, refonte. Tests pour chaque règle, dont « le bonus d'une map ne s'applique pas à elle-même ».
+- [x] **2. Économie** `core/content.ts`, `core/economy.ts` : coûts, achats, fusion, bonus croisés, déblocage, arbre, prestige. Tests pour chaque règle, dont « le bonus d'une map ne s'applique pas à elle-même ».
 - [x] **3. Sauvegarde** `core/save.ts` : `serialize`, `deserialize`, `offline`. Tests : aller-retour, données abîmées, horloge reculée, plafond de 8 h.
 - [x] **4. Physique** `physics/arena.ts` : contenants, trampolines, rebonds, réapparition. Tests sur chaque map, 60 s simulées : des rebonds réguliers, aucune pièce perdue.
-- [x] **5. Écran** `ui/*`, `main.ts` : rendu, boutons, panneaux Maps/Arbre/Refonte/Réglages, sons, effets.
+- [x] **5. Écran** `ui/*`, `main.ts` : rendu, boutons, panneaux Maps/Arbre/Prestige/Réglages, sons, effets.
 - [x] **6. Rythme** `sim/pace.ts` : un joueur simulé mesure les temps de déblocage. Réglage des valeurs vers les cibles de la conception.
 - [x] **7. Vérification** : parties dans un vrai navigateur, taille téléphone et ordinateur, puis publication privée.

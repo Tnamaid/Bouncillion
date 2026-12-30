@@ -66,9 +66,9 @@ Une pièce presque immobile pendant 1,5 s, ou qui n'a touché aucun trampoline d
 | L'Escalier | paliers décalés | chaque trampoline différent touché augmente le gain |
 | La Couronne | anneau avec un obstacle central | pièces rares plus fréquentes |
 
-### Refonte et arbre de compétences (proposition)
+### Prestige et arbre de compétences (proposition)
 
-- La refonte est **toujours facultative**. Elle remet à zéro l'argent, les pièces et les trampolines, et donne des jetons permanents selon le total gagné depuis la dernière. Attendre rapporte davantage. Le gain de jetons est affiché avant de confirmer.
+- Le prestige est **toujours facultatif**. Il remet à zéro l'argent, les pièces et les trampolines, et donne des jetons permanents selon le total gagné depuis la dernière. Attendre rapporte davantage. Le gain de jetons est affiché avant de confirmer.
 - Les maps débloquées et l'arbre sont conservés.
 - L'arbre est commun à toutes les maps, avec environ 30 nœuds en trois branches :
   - **Physique** : rebonds plus vifs, trampolines plus larges, impulsion plus forte.
@@ -99,7 +99,7 @@ Une pièce presque immobile pendant 1,5 s, ou qui n'a touché aucun trampoline d
 │       \_┄┄___/       │
 │                      │
 │ Pièce Fusion Trampol.│
-│  Maps  Arbre  Refonte│
+│  Maps  Arbre  Prestige│
 └──────────────────────┘
 ```
 
@@ -119,7 +119,7 @@ Automatique, sur l'appareil, toutes les 10 s et en quittant. Au retour, les gain
 
 ## Rythme visé (proposition)
 
-- Premier achat en moins de 15 s, deuxième map vers 10 min, première refonte intéressante vers 45 min.
+- Premier achat en moins de 15 s, deuxième map vers 10 min, premier prestige intéressant vers 45 min.
 - Cinquième map après plusieurs heures de jeu.
 - Après chaque déblocage, il reste toujours une amélioration atteignable en quelques minutes.
 

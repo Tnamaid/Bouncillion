@@ -58,7 +58,7 @@ describe('économie', () => {
   });
 });
 
-describe('arbre et refonte', () => {
+describe('arbre et prestige', () => {
   it('a 30 nœuds, deux gros et une fin sans limite par branche', () => {
     expect(TREE.length).toBe(30);
     for (const b of ['physique', 'fortune', 'auto']) {

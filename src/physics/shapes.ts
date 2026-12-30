@@ -8,6 +8,8 @@ export interface Shape {
 }
 /** Taille du contenant, et marge visible autour pour voir tomber les pièces sorties. */
 export const W = 400, H = 560, SIDE = 34;
+/** Hauteur du bord, la même partout, et zone visible : les pièces apparaissent juste au-dessus. */
+export const RIM = 150, TOP = RIM - 32, BOTTOM = 552;
 
 const deg = Math.PI / 180;
 const arc = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, n = 48): Pt[] =>
@@ -30,11 +32,11 @@ const fromMiddle = (s: Slot[]): Slot[] => {
 /** Chaque segment de la paroi reçoit son nombre de trampolines. */
 const edges = (line: Pt[], counts: number[]): Slot[] => counts.flatMap((n, i) => (n ? tile([line[i], line[i + 1]], n) : []));
 
-const bol = [{ x: 16, y: 170 }, ...arc(200, 330, 184, 200, 180, 0), { x: 384, y: 170 }];
+const bol = [{ x: 16, y: RIM }, ...arc(200, 330, 184, 200, 180, 0), { x: 384, y: RIM }];
 const entonnoir = [{ x: 16, y: 150 }, { x: 140, y: 530 }, { x: 260, y: 530 }, { x: 384, y: 150 }];
 const sablier = [{ x: 16, y: 150 }, { x: 142, y: 292 }, { x: 142, y: 316 }, { x: 22, y: 412 }, { x: 40, y: 530 }, { x: 360, y: 530 }, { x: 378, y: 412 }, { x: 258, y: 316 }, { x: 258, y: 292 }, { x: 384, y: 150 }];
-const escalier = [{ x: 16, y: 170 }, { x: 16, y: 480 }, { x: 145, y: 530 }, { x: 255, y: 530 }, { x: 384, y: 480 }, { x: 384, y: 170 }];
-const couronne = arc(200, 330, 184, 200, 230, -50, 72);
+const escalier = [{ x: 16, y: RIM }, { x: 16, y: 480 }, { x: 145, y: 530 }, { x: 255, y: 530 }, { x: 384, y: 480 }, { x: 384, y: RIM }];
+const couronne = arc(200, 318, 184, 212, 232.4, -52.4, 72);
 const free = (x: number, y: number, a: number, w: number): Slot => ({ x, y, a: a * deg, w });
 
 export const SHAPES: Shape[] = [
@@ -42,5 +44,5 @@ export const SHAPES: Shape[] = [
   { line: entonnoir, slots: fromMiddle(edges(entonnoir, [5, 1, 5])), spawn: { x: 200, w: 260 } },
   { line: sablier, slots: fromMiddle(edges(sablier, [2, 0, 1, 1, 3, 1, 1, 0, 2])), spawn: { x: 200, w: 250 }, neck: { y: 304 } },
   { line: escalier, slots: (() => { const e = fromMiddle(edges(escalier, [3, 1, 1, 1, 3])); return [...e.slice(0, 3), free(90, 410, 12, 70), free(310, 410, -12, 70), free(200, 330, 0, 64), free(200, 200, 0, 50), ...e.slice(3)]; })(), spawn: { x: 200, w: 270 } },
-  { line: couronne, slots: fromMiddle(tile(couronne, 13)), spawn: { x: 200, w: 150 }, post: { x: 200, y: 320, r: 42 } },
+  { line: couronne, slots: fromMiddle(tile(couronne, 13)), spawn: { x: 200, w: 150 }, post: { x: 200, y: 312, r: 42 } },
 ];

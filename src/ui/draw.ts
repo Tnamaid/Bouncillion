@@ -1,4 +1,4 @@
-import { SHAPES, W, H, SIDE, type Shape } from '../physics/shapes';
+import { SHAPES, W, H, SIDE, TOP, BOTTOM, type Shape } from '../physics/shapes';
 import { radius, type Arena, type Coin } from '../physics/arena';
 
 export const THEME = [
@@ -68,7 +68,7 @@ export class Renderer {
     const d = Math.min(window.devicePixelRatio || 1, 2.5), w = this.cv.clientWidth, h = this.cv.clientHeight;
     if (!w || !h) return;
     if (this.cv.width !== Math.round(w * d) || this.cv.height !== Math.round(h * d)) { this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); }
-    this.k = Math.min((w * d) / (W + SIDE * 2), (h * d) / (H - 60)); this.ox = (w * d - W * this.k) / 2; this.oy = h * d - (H - 6) * this.k;
+    this.k = Math.min((w * d) / (W + SIDE * 2), (h * d) / (BOTTOM - TOP)); this.ox = (w * d - W * this.k) / 2; this.oy = -TOP * this.k;
   }
   toWorld(cx: number, cy: number): { x: number; y: number } {
     const r = this.cv.getBoundingClientRect(), d = this.cv.width / r.width;
