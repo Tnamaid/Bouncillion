@@ -29,10 +29,10 @@ function start(data: any): void {
   const ui = panels({ play: () => play, go, save, toast, load: n => { n.seen = Date.now(); boot(n); save(); hud(); } });
 
   // Achats : un appui, ou garder appuyé pour enchaîner.
-  const target = () => (play.sel >= 0 && s.maps[s.current].levels[play.sel] ? play.sel : E.cheapest(s, s.current));
+  const picked = () => (play.sel >= 0 && s.maps[s.current].levels[play.sel] ? play.sel : -1);
   const acts: Record<string, () => boolean> = {
     coin: () => !!E.buyCoin(s, s.current), merge: () => !!E.merge(s, s.current),
-    slot: () => E.buySlot(s, s.current) >= 0, up: () => E.upgrade(s, s.current, target()),
+    slot: () => E.buySlot(s, s.current) >= 0, up: () => picked() >= 0 && E.upgrade(s, s.current, picked()),
   };
   const act = (k: string) => { const ok = acts[k](); if (ok) { if (k !== 'up') play.sync(); click(); hud(); } return ok; };
   for (const k of Object.keys(acts)) {
@@ -53,21 +53,27 @@ function start(data: any): void {
   $('prev').addEventListener('click', () => go(s.current - 1)); $('next').addEventListener('click', () => go(s.current + 1));
 
   const set = (el: Element, t: string) => { if (el.textContent !== t) el.textContent = t; };
-  const btn = (k: string, sub: string, cost: D | null, can = true) => {
-    const b = $('b-' + k); set(b.children[1], sub); set(b.children[2], cost ? fmt(cost) : '');
-    const ok = !!cost && can && s.money.gte(cost); b.classList.toggle('ok', ok); b.setAttribute('aria-disabled', String(!ok));
+  const btn = (k: string, sub: string | null, cost: D | null) => {
+    const b = $('b-' + k); if (sub !== null) set(b.children[1], sub); set(b.lastElementChild!, cost ? fmt(cost) : '');
+    const ok = !!cost && s.money.gte(cost); b.classList.toggle('ok', ok); b.setAttribute('aria-disabled', String(!ok));
   };
   function hud(): void {
-    const i = s.current, m = s.maps[i], k = target(), n = E.nextSlot(m), pair = E.mergePair(m);
+    const i = s.current, m = s.maps[i], k = picked(), n = E.nextSlot(m), pair = E.mergePair(m);
     set($('money'), fmt(s.money)); set($('rate'), `${fmt(play.rate())} par seconde`);
     set($('mapname'), MAPS[i].name);
     const bonus = E.receivedBonus(s, i); set($('mapbonus'), bonus.gt(1.05) ? `autres maps : ×${fmt(bonus)}` : 'aucun bonus reçu');
     $<HTMLButtonElement>('prev').disabled = i === 0; $<HTMLButtonElement>('next').disabled = !s.maps[i + 1]?.unlocked;
-    const can = E.canAddCoin(s, i); set($('b-coin').children[0], `Pièce ${E.newCoinRank(m) + 1}`);
-    btn('coin', can ? `${m.coins.length}/${E.coinCap(s)}` : 'fusionne !', E.coinCost(s, i), can);
+    set($('b-coin').children[0], `Pièce ${E.newCoinRank(m) + 1}`);
+    btn('coin', `${m.coins.length} en jeu`, E.coinCost(s, i));
     btn('merge', pair ? `${m.coins[pair[0]] + 1}+${m.coins[pair[0]] + 1} → ${m.coins[pair[0]] + 2}` : 'pas de paire', pair ? E.mergeCost(s, i) : null);
-    btn('slot', n < 0 ? 'tous posés' : `${n}/${m.levels.length} posés`, n < 0 ? null : E.slotCost(i, n));
-    btn('up', `n° ${k + 1} · niv. ${m.levels[k]}`, E.upCost(s, i, k));
+    btn('slot', n < 0 ? 'tous posés' : `${n + 1}ᵉ sur ${m.levels.length}`, n < 0 ? null : E.slotCost(i, n));
+    $('uphint').hidden = k >= 0; $('upinfo').hidden = $('b-up').hidden = k < 0;
+    if (k >= 0) {
+      const l = m.levels[k], g = E.power(k, l + 1).div(E.power(k, l)).toNumber();
+      set($('upinfo').children[0], `Trampoline n° ${k + 1}, niveau ${l}`);
+      set($('upinfo').children[1], `Au niveau ${l + 1} : ${g >= 2 ? `gains ×${g.toFixed(1).replace('.', ',')}` : `gains +${Math.round((g - 1) * 100)} %`}`);
+      btn('up', null, E.upCost(s, i, k));
+    }
     setSound(s.sound);
   }
 
@@ -78,7 +84,7 @@ function start(data: any): void {
     // Retour d'arrière-plan : on compte l'absence d'un coup, sans rejouer la physique.
     if (dt > 2) { away(); return; }
     s.seen = Date.now(); play.tick(dt);
-    ren.draw({ arena: play.arena, levels: play.map.levels, sel: play.sel, next: E.nextSlot(play.map), over: play.over, pops: play.pops, sparks: play.sparks, shake: play.shake, rain: play.rainLeft > 0, calm: s.calm, time: s.time });
+    ren.draw({ arena: play.arena, levels: play.map.levels, sel: play.sel, next: E.nextSlot(play.map), can: play.map.levels.map((l, k) => l > 0 && s.money.gte(E.upCost(s, s.current, k))), over: play.over, pops: play.pops, sparks: play.sparks, shake: play.shake, rain: play.rainLeft > 0, calm: s.calm, time: s.time });
     if ((hudIn -= dt) <= 0) { hudIn = 0.12; hud(); ui.update(); }
     if ((saveIn -= dt) <= 0) { saveIn = 10; save(); }
   }

@@ -21,7 +21,7 @@ describe('nombres', () => {
 });
 
 describe('économie', () => {
-  it('refuse un achat trop cher', () => { const s = E.newState(); expect(E.buyCoin(s, 0)).toBeNull(); expect(s.maps[0].coins).toEqual([0]); });
+  it('refuse un achat trop cher', () => { const s = E.newState(); expect(E.buyCoin(s, 0)).toBe(false); expect(s.maps[0].coins).toEqual([0]); });
   it('fusionne deux pièces identiques en une du rang supérieur', () => {
     const s = rich(); s.maps[0].coins = [2, 0, 1, 0];
     expect(E.merge(s, 0)).toEqual([1, 3]); expect(s.maps[0].coins).toEqual([2, 1, 1]);
@@ -44,13 +44,17 @@ describe('économie', () => {
   it('débloque les maps dans l’ordre', () => {
     const s = rich(); expect(E.unlockMap(s, 2)).toBe(false); expect(E.unlockMap(s, 1)).toBe(true); expect(E.unlockMap(s, 2)).toBe(true);
   });
-  it('plafond atteint sans paire : jamais bloqué', () => {
-    const s = rich(); s.maps[0].coins = Array.from({ length: 40 }, (_, i) => i); s.maps[0].bought = 12;
-    expect(E.mergePair(s.maps[0])).toBeNull();
-    expect(E.buyCoin(s, 0)).toMatchObject({ replaced: true }); expect(s.maps[0].coins.length).toBe(40);
+  it('aucun maximum de pièces, mais un prix qui grimpe quand le contenant se remplit', () => {
+    const s = rich(); s.maps[0].coins = Array(150).fill(0); expect(E.buyCoin(s, 0)).toBe(true); expect(s.maps[0].coins.length).toBe(151);
+    expect(E.crowding(10).toNumber()).toBeLessThan(1.01); expect(E.crowding(200).gt(1e15)).toBe(true);
   });
-  it('plafond atteint avec une paire : il faut fusionner', () => {
-    const s = rich(); s.maps[0].coins = Array(40).fill(0); expect(E.buyCoin(s, 0)).toBeNull(); expect(E.merge(s, 0)).not.toBeNull();
+  it('les niveaux des pièces se suivent : 3 d’écart au plus', () => {
+    const s = rich(); s.maps[0].coins = [6, 6, 3]; E.merge(s, 0); expect(s.maps[0].coins).toEqual([7, 4]);
+    E.buyCoin(s, 0); expect(s.maps[0].coins).toEqual([7, 4, 4]);
+    s.maps[0].coins = [5, 5]; E.merge(s, 0); expect(s.maps[0].coins).toEqual([6]);
+  });
+  it('fusionner fait baisser le prix de la prochaine pièce', () => {
+    const s = rich(); s.maps[0].coins = Array(120).fill(0); const c = E.coinCost(s, 0); E.merge(s, 0); expect(E.coinCost(s, 0).lt(c)).toBe(true);
   });
 });
 

@@ -22,7 +22,8 @@ export class Play {
       hit: (c, k, x, y) => this.hit(c, k, x, y),
       wall: (c, x, y) => { const l = this.lv('p5'); if (l) this.side(c, 0.04 * l, x, y); },
       clash: (a, b, x, y) => { if (this.lv('p7')) this.side(a.rank > b.rank ? a : b, 0.25, x, y); },
-      respawn: (_c, x, y) => this.burst(x, Math.min(y, 540), '#ffffff', 5),
+      exit: (c, x, y) => { const l = this.lv('p3'); if (l) { this.side(c, 3 * l, x, y); this.burst(x, y, '#ffc93c', 8); } },
+      respawn: (_c, x, y, fell) => { if (!fell) this.burst(x, y, '#ffffff', 5); },
     });
     this.sync();
   }
@@ -32,7 +33,7 @@ export class Play {
   /** Aligne les pièces et trampolines à l'écran sur l'état du jeu. */
   sync(): void {
     const m = this.map;
-    this.arena.setPads(m.levels.map(l => l > 0), 1 + 0.07 * this.lv('p3'));
+    this.arena.setPads(m.levels.map(l => l > 0));
     const spare: Coin[] = [], want = m.coins.slice();
     for (const c of this.arena.coins) { if (c.ghost > 0) continue; const i = want.indexOf(c.rank); if (i >= 0) want.splice(i, 1); else spare.push(c); }
     want.sort((a, b) => b - a);
@@ -64,7 +65,7 @@ export class Play {
     if (this.over[k] > 0) f *= 10;
     else if (this.lv('p8') && ++this.count[k] >= 40) { this.count[k] = 0; this.over[k] = 5; }
     const g = E.hitGain(s, s.current, c.rank, k, this.mult).mul(f); this.pay(g);
-    if (crit && this.lv('f7') && c.ghost <= 0 && this.arena.coins.length < E.coinCap(s) + 16)
+    if (crit && this.lv('f7') && c.ghost <= 0 && this.arena.coins.length < this.map.coins.length + 16)
       this.ghosts.push([c.rank, c.body.position.x, c.body.position.y - 4]);
     // L'effet grandit avec l'écart au gain habituel.
     const lg = g.log10(), d = lg - this.avg; this.avg = this.avg ? this.avg + d * 0.02 : lg;
@@ -88,7 +89,8 @@ export class Play {
   tap(x: number, y: number): void {
     let best = -1, bd = 46;
     this.arena.shape.slots.forEach((q, k) => { if (!this.map.levels[k]) return; const d = Math.hypot(q.x - x, (q.y - y) * 0.9); if (d < bd) { bd = d; best = k; } });
-    this.sel = best; if (best >= 0) { this.arena.push(best); this.burst(this.arena.shape.slots[best].x, this.arena.shape.slots[best].y, '#ff9d8f', 10); }
+    if (best >= 0) {
+      this.sel = best; this.arena.push(best); this.burst(this.arena.shape.slots[best].x, this.arena.shape.slots[best].y, '#ff9d8f', 10); }
   }
 
   tick(dt: number): void {

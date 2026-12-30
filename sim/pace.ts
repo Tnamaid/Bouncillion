@@ -31,14 +31,14 @@ for (let t = 0; t < HOURS * 3600; t++) {
         s.money = D(cost).mul(2); act(); const g = rate().sub(base).div(cost); [m.coins, m.levels, m.bought] = JSON.parse(save); s.money = mo;
         if (g.gt(score)) { score = g; pick = act; price = D(cost); }
       };
-      if (E.canAddCoin(s, i)) test(E.coinCost(s, i), () => E.buyCoin(s, i));
-      else test(E.mergeCost(s, i), () => { E.merge(s, i); });
+      test(E.coinCost(s, i), () => E.buyCoin(s, i));
+      if (E.mergePair(m)) test(E.mergeCost(s, i), () => { E.merge(s, i); });
       const k = E.nextSlot(m); if (k >= 0) test(E.slotCost(i, k), () => E.buySlot(s, i));
       m.levels.forEach((l, q) => { if (l) test(E.upCost(s, i, q), () => E.upgrade(s, i, q)); });
     });
     if (pick && s.money.lt(price)) break; // il économise
     // une fusion peut être utile même si le gain immédiat est nul
-    if (!pick) { const i = s.current; if (s.maps[i].coins.length >= E.coinCap(s) && E.merge(s, i)) { bought = true; continue; } break; }
+    if (!pick) { break; }
     (pick as () => unknown)(); bought = true; if (!firstBuy) { firstBuy = t; log('premier achat'); }
   }
   if (bought) { worstGap = Math.max(worstGap, idleGap); idleGap = 0; } else idleGap++;
@@ -51,5 +51,5 @@ for (let t = 0; t < HOURS * 3600; t++) {
     lastG = g; E.refonte(s); bestGain = D(0); since = 0; worstGap = idleGap = 0;
     for (let c = 0; c < 500; c++) { const o = TREE.filter(x => E.nodeBuyable(s, x.id)).sort((a, b) => E.nodeCost(s, a.id).cmp(E.nodeCost(s, b.id)))[0]; if (!o) break; E.buyNode(s, o.id); }
   }
-  if (t % 3600 === 1800 || [60, 300, 600, 900].includes(t)) log(`… argent/s ${fmt(rate())}, niveaux ${s.maps.filter(m => m.unlocked).map(E.mapLevel)}, pièces ${s.maps[0].coins.length}, refontes ${s.refontes}, nœuds ${Object.keys(s.tree).length}, 1re refonte dispo ${fmt(g)}`);
+  if (t % 3600 === 1800 || [60, 180, 300, 600, 900].includes(t)) log(`… argent/s ${fmt(rate())}, niveaux ${s.maps.filter(m => m.unlocked).map(E.mapLevel)}, pièces ${s.maps.filter(m => m.unlocked).map(m => m.coins.length)} (rang ${Math.max(...s.maps[0].coins) + 1}), refontes ${s.refontes}, nœuds ${Object.keys(s.tree).length}, 1re refonte dispo ${fmt(g)}`);
 }

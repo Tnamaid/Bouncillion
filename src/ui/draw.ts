@@ -1,4 +1,4 @@
-import { SHAPES, W, H, type Shape } from '../physics/shapes';
+import { SHAPES, W, H, SIDE, type Shape } from '../physics/shapes';
 import { radius, type Arena, type Coin } from '../physics/arena';
 
 export const THEME = [
@@ -29,12 +29,12 @@ export const clearSprites = (): void => cache.clear();
 
 export interface Pop { x: number; y: number; text: string; big: number; t: number }
 export interface Spark { x: number; y: number; vx: number; vy: number; t: number; c: string }
-export interface Scene { arena: Arena; levels: number[]; sel: number; next: number; over: number[]; pops: Pop[]; sparks: Spark[]; shake: number; rain: boolean; calm: boolean; time: number }
+export interface Scene { arena: Arena; levels: number[]; sel: number; next: number; can: boolean[]; over: number[]; pops: Pop[]; sparks: Spark[]; shake: number; rain: boolean; calm: boolean; time: number }
 
 function container(g: CanvasRenderingContext2D, s: Shape): void {
   g.lineJoin = g.lineCap = 'round';
-  for (const l of s.lines) {
-    g.beginPath(); l.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+  {
+    g.beginPath(); s.line.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
     g.fillStyle = '#ffffff12'; g.fill();
     g.strokeStyle = '#00000038'; g.lineWidth = 16; g.save(); g.translate(0, 5); g.stroke(); g.restore();
     g.strokeStyle = '#fff3d6'; g.lineWidth = 13; g.stroke();
@@ -68,7 +68,7 @@ export class Renderer {
     const d = Math.min(window.devicePixelRatio || 1, 2.5), w = this.cv.clientWidth, h = this.cv.clientHeight;
     if (!w || !h) return;
     if (this.cv.width !== Math.round(w * d) || this.cv.height !== Math.round(h * d)) { this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); }
-    this.k = Math.min((w * d) / (W + 8), (h * d) / (H - 22)); this.ox = (w * d - W * this.k) / 2; this.oy = (h * d - (H - 22) * this.k) / 2 - 20 * this.k + (h * d - (H - 22) * this.k) / 2 * 0.6;
+    this.k = Math.min((w * d) / (W + SIDE * 2), (h * d) / (H - 60)); this.ox = (w * d - W * this.k) / 2; this.oy = h * d - (H - 6) * this.k;
   }
   toWorld(cx: number, cy: number): { x: number; y: number } {
     const r = this.cv.getBoundingClientRect(), d = this.cv.width / r.width;
@@ -89,24 +89,25 @@ export class Renderer {
     g.setTransform(this.k, 0, 0, this.k, this.ox + (Math.random() - 0.5) * sh * this.k, this.oy + (Math.random() - 0.5) * sh * this.k);
     if (s.rain) { g.fillStyle = '#ffc93c26'; g.fillRect(-300, -100, W + 600, H + 200); }
     a.shape.slots.forEach((sl, k) => {
-      const w = a.width(k) / 2, on = s.levels[k] > 0;
+      const w = sl.w / 2, on = s.levels[k] > 0;
       if (!on && k !== s.next) return;
       g.save(); g.translate(sl.x, sl.y); g.rotate(sl.a);
       if (!on) { g.strokeStyle = '#fff3d6a0'; g.lineWidth = 3; g.setLineDash([6, 7]); g.beginPath(); g.roundRect(-w, -6, w * 2, 12, 6); g.stroke(); g.setLineDash([]); g.restore(); return; }
       const q = a.squash[k] * 9, hot = s.over[k] > 0;
       g.strokeStyle = '#fff3d6'; g.lineWidth = 3; g.lineCap = 'round';
       for (const x of [-w + 8, w - 8]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x * 0.9, 13); g.stroke(); }
-      g.strokeStyle = s.sel === k ? '#ffffff' : '#7d1b1a'; g.lineWidth = s.sel === k ? 15 : 13; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke();
+      g.strokeStyle = s.sel === k ? '#ffffff' : '#7d1b1a'; g.lineWidth = s.sel === k ? 17 : 13; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke();
       g.strokeStyle = hot ? '#ffe45c' : '#ff5a4e'; g.lineWidth = 9; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke();
       g.strokeStyle = hot ? '#ffffff' : '#ff9d8f'; g.lineWidth = 2; g.beginPath(); g.moveTo(-w + 8, -2.5); g.quadraticCurveTo(0, q * 2 - 2.5, w - 8, -2.5); g.stroke();
       g.restore();
       const ny = -Math.cos(sl.a), nx = Math.sin(sl.a);
       g.font = "13px 'Lilita One',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
       const lx = sl.x - nx * 15, ly = sl.y - ny * 15, t = String(s.levels[k]);
-      g.fillStyle = '#2b1a1f'; const tw = g.measureText(t).width + 10; g.beginPath(); g.roundRect(lx - tw / 2, ly - 8, tw, 16, 8); g.fill();
-      g.fillStyle = '#fff3d6'; g.fillText(t, lx, ly + 0.5);
+      const lit = s.sel === k; g.fillStyle = lit ? '#ffffff' : s.can[k] ? '#ffc93c' : '#2b1a1f'; const tw = g.measureText(t).width + 10; g.beginPath(); g.roundRect(lx - tw / 2, ly - 8, tw, 16, 8); g.fill();
+      g.fillStyle = lit || s.can[k] ? '#2b1a1f' : '#fff3d6'; g.fillText(t, lx, ly + 0.5);
     });
-    for (const c of a.coins) this.coin(c, s.calm);
+    const plain = s.calm || a.coins.length > 90; // les traînées coûtent cher quand il y a foule
+    for (const c of a.coins) this.coin(c, plain);
     for (const p of s.sparks) { g.globalAlpha = Math.max(0, p.t * 2); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 3.2 * p.t + 1, 0, 7); g.fill(); }
     g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     for (const p of s.pops) {

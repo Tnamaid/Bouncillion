@@ -1,45 +1,46 @@
 export interface Pt { x: number; y: number }
 export interface Slot extends Pt { a: number; w: number } // a = angle de la toile, normale vers l'intérieur
-export interface Shape { lines: Pt[][]; slots: Slot[]; spawn: { x: number; y: number; w: number }; post?: { x: number; y: number; r: number }; neck?: { y: number; x0: number; x1: number } }
-export const W = 400, H = 560;
+export interface Shape {
+  line: Pt[];      // paroi, du bord gauche au bord droit, ouverte en haut
+  slots: Slot[];   // trampolines, dans l'ordre d'achat : du fond vers les bords
+  spawn: { x: number; w: number };
+  post?: { x: number; y: number; r: number }; neck?: { y: number };
+}
+/** Taille du contenant, et marge visible autour pour voir tomber les pièces sorties. */
+export const W = 400, H = 560, SIDE = 34;
 
-const arc = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, n = 40): Pt[] =>
-  Array.from({ length: n + 1 }, (_, i) => { const t = from + ((to - from) * i) / n; return { x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t) }; });
-/** Trampoline posé sur une ellipse, au paramètre t. */
-const onArc = (cx: number, cy: number, rx: number, ry: number, t: number, w: number): Slot => {
-  const nx = -Math.cos(t) / rx, ny = -Math.sin(t) / ry, l = Math.hypot(nx, ny);
-  const ux = nx / l, uy = ny / l;
-  return { x: cx + rx * Math.cos(t) + ux * 14, y: cy + ry * Math.sin(t) + uy * 14, a: Math.atan2(ux, -uy), w };
-};
 const deg = Math.PI / 180;
-const sl = (x: number, y: number, a: number, w: number): Slot => ({ x, y, a: a * deg, w });
+const arc = (cx: number, cy: number, rx: number, ry: number, from: number, to: number, n = 48): Pt[] =>
+  Array.from({ length: n + 1 }, (_, i) => { const t = (from + ((to - from) * i) / n) * deg; return { x: cx + rx * Math.cos(t), y: cy + ry * Math.sin(t) }; });
+
+/** Couvre une ligne de n trampolines bout à bout. La paroi va de gauche à droite : l'intérieur est au-dessus. */
+function tile(line: Pt[], n: number): Slot[] {
+  const at = [0]; for (let i = 1; i < line.length; i++) at.push(at[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y));
+  const L = at[at.length - 1];
+  const P = (d: number): Pt => { let i = 1; while (i < at.length - 1 && at[i] < d) i++; const f = (d - at[i - 1]) / (at[i] - at[i - 1]); return { x: line[i - 1].x + (line[i].x - line[i - 1].x) * f, y: line[i - 1].y + (line[i].y - line[i - 1].y) * f }; };
+  return Array.from({ length: n }, (_, k) => {
+    const p = P((L * k) / n), q = P((L * (k + 1)) / n), a = Math.atan2(q.y - p.y, q.x - p.x), w = Math.hypot(q.x - p.x, q.y - p.y);
+    return { x: (p.x + q.x) / 2 + Math.sin(a) * 11, y: (p.y + q.y) / 2 - Math.cos(a) * 11, a, w: w - 3 };
+  });
+}
+/** Du milieu vers les bords, en alternant les côtés. */
+const fromMiddle = (s: Slot[]): Slot[] => {
+  const m = (s.length - 1) / 2; return s.map((x, i) => ({ x, d: Math.abs(i - m), i })).sort((a, b) => a.d - b.d || a.i - b.i).map(o => o.x);
+};
+/** Chaque segment de la paroi reçoit son nombre de trampolines. */
+const edges = (line: Pt[], counts: number[]): Slot[] => counts.flatMap((n, i) => (n ? tile([line[i], line[i + 1]], n) : []));
+
+const bol = [{ x: 16, y: 170 }, ...arc(200, 330, 184, 200, 180, 0), { x: 384, y: 170 }];
+const entonnoir = [{ x: 16, y: 150 }, { x: 140, y: 530 }, { x: 260, y: 530 }, { x: 384, y: 150 }];
+const sablier = [{ x: 16, y: 150 }, { x: 142, y: 292 }, { x: 142, y: 316 }, { x: 22, y: 412 }, { x: 40, y: 530 }, { x: 360, y: 530 }, { x: 378, y: 412 }, { x: 258, y: 316 }, { x: 258, y: 292 }, { x: 384, y: 150 }];
+const escalier = [{ x: 16, y: 170 }, { x: 16, y: 480 }, { x: 145, y: 530 }, { x: 255, y: 530 }, { x: 384, y: 480 }, { x: 384, y: 170 }];
+const couronne = arc(200, 330, 184, 200, 230, -50, 72);
+const free = (x: number, y: number, a: number, w: number): Slot => ({ x, y, a: a * deg, w });
 
 export const SHAPES: Shape[] = [
-  { // Bol
-    lines: [[{ x: 16, y: 70 }, ...arc(200, 330, 184, 200, 180 * deg, 0), { x: 384, y: 70 }]],
-    slots: [90, 64, 116, 40, 140, 17, 163].map((t, i) => onArc(200, 330, 184, 200, t * deg, i ? 66 : 74)),
-    spawn: { x: 200, y: 60, w: 260 },
-  },
-  { // Entonnoir
-    lines: [[{ x: 16, y: 70 }, { x: 16, y: 170 }, { x: 142, y: 530 }, { x: 258, y: 530 }, { x: 384, y: 170 }, { x: 384, y: 70 }]],
-    slots: [sl(200, 516, 0, 88), sl(116, 414, 70.7, 72), sl(284, 414, -70.7, 72), sl(83, 318, 70.7, 72), sl(317, 318, -70.7, 72), sl(49, 222, 70.7, 72), sl(351, 222, -70.7, 72)],
-    spawn: { x: 200, y: 60, w: 260 },
-  },
-  { // Sablier
-    lines: [
-      [{ x: 16, y: 70 }, { x: 16, y: 170 }, { x: 146, y: 290 }, { x: 146, y: 316 }, { x: 16, y: 420 }, { x: 16, y: 500 }, { x: 70, y: 530 }, { x: 330, y: 530 }, { x: 384, y: 500 }, { x: 384, y: 420 }, { x: 254, y: 316 }, { x: 254, y: 290 }, { x: 384, y: 170 }, { x: 384, y: 70 }],
-    ],
-    slots: [sl(200, 516, 0, 80), sl(112, 516, 0, 70), sl(288, 516, 0, 70), sl(97, 228, 42.7, 74), sl(303, 228, -42.7, 74), sl(30, 455, 90, 60), sl(370, 455, -90, 60), sl(200, 180, 0, 56)],
-    spawn: { x: 200, y: 60, w: 280 }, neck: { y: 303, x0: 146, x1: 254 },
-  },
-  { // Escalier
-    lines: [[{ x: 16, y: 70 }, { x: 16, y: 490 }, { x: 150, y: 530 }, { x: 250, y: 530 }, { x: 384, y: 490 }, { x: 384, y: 70 }]],
-    slots: [sl(200, 516, 0, 84), sl(84, 440, 12, 72), sl(316, 440, -12, 72), sl(200, 372, 0, 66), sl(70, 304, 14, 68), sl(330, 304, -14, 68), sl(200, 238, 0, 60), sl(200, 130, 0, 46)],
-    spawn: { x: 200, y: 60, w: 300 },
-  },
-  { // Couronne
-    lines: [arc(200, 320, 184, 210, -90 * deg, 270 * deg, 80)],
-    slots: [90, 64, 116, 38, 142, 12, 168, -14, 194].map((t, i) => onArc(200, 320, 184, 210, t * deg, i ? 66 : 74)),
-    spawn: { x: 200, y: 160, w: 170 }, post: { x: 200, y: 310, r: 44 },
-  },
+  { line: bol, slots: fromMiddle(tile(bol, 11)), spawn: { x: 200, w: 250 } },
+  { line: entonnoir, slots: fromMiddle(edges(entonnoir, [5, 1, 5])), spawn: { x: 200, w: 260 } },
+  { line: sablier, slots: fromMiddle(edges(sablier, [2, 0, 1, 1, 3, 1, 1, 0, 2])), spawn: { x: 200, w: 250 }, neck: { y: 304 } },
+  { line: escalier, slots: (() => { const e = fromMiddle(edges(escalier, [3, 1, 1, 1, 3])); return [...e.slice(0, 3), free(90, 410, 12, 70), free(310, 410, -12, 70), free(200, 330, 0, 64), free(200, 200, 0, 50), ...e.slice(3)]; })(), spawn: { x: 200, w: 270 } },
+  { line: couronne, slots: fromMiddle(tile(couronne, 13)), spawn: { x: 200, w: 150 }, post: { x: 200, y: 320, r: 42 } },
 ];

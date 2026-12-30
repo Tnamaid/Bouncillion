@@ -1,6 +1,6 @@
 import { D } from './num';
 import { NODE, TUNE } from './content';
-import { earn, idleRate, lv, newState, type State } from './economy';
+import { earn, idleRate, lv, newState, tighten, type State } from './economy';
 
 const NUMS = ['money', 'run', 'best', 'tokens'] as const;
 export const serialize = (s: State): string =>
@@ -29,8 +29,8 @@ export function deserialize(text: string | null): State | null {
     m.unlocked = i === 0 || p.unlocked === true;
     m.bought = int(p.bought, 0, 0);
     if (Array.isArray(p.coins)) {
-      const c = p.coins.map((r: unknown) => int(r, 0, -1)).filter((r: number) => r >= 0).slice(0, 60);
-      if (c.length) m.coins = c;
+      const c = p.coins.map((r: unknown) => int(r, 0, -1)).filter((r: number) => r >= 0).slice(0, 3000);
+      if (c.length) { m.coins = c; tighten(m); }
     }
     if (Array.isArray(p.levels)) m.levels = m.levels.map((d, k) => int(p.levels[k], d, d));
     if (typeof p.eff === 'number' && p.eff > 0 && p.eff < 1000) m.eff = p.eff;

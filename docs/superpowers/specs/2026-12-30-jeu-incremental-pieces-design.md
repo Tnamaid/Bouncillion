@@ -127,7 +127,13 @@ Automatique, sur l'appareil, toutes les 10 s et en quittant. Au retour, les gain
 
 Coûts exacts, liste détaillée des nœuds, tracé précis des contenants, sons.
 
-## Réglages après simulation
+## Changements après les premiers essais
 
-- La puissance d'un trampoline double tous les 10 niveaux. Le bonus aux autres maps reste à ×2 tous les 25 niveaux.
-- Joueur simulé très efficace : 2ᵉ map à 11 min, 1ʳᵉ refonte vers 21 min, 5ᵉ map vers 3 h 10.
+Ces points remplacent ce qui est dit plus haut.
+
+- Aucun maximum de pièces : le prix d'une pièce s'envole à mesure que le contenant se remplit. Fusionner fait baisser ce prix.
+- Les niveaux des pièces se suivent : 3 d'écart au plus entre la meilleure et la plus faible. Les pièces en retard remontent toutes seules.
+- Les trampolines peuvent couvrir toute la paroi, du fond jusqu'aux bords. Les pièces peuvent passer par-dessus bord ; une fois tombées, elles réapparaissent par le haut.
+- On touche un trampoline pour le choisir, puis on l'améliore.
+- Début ralenti : niveaux plus chers, mais plus puissants. Un trampoline double sa puissance tous les 5 niveaux.
+- Joueur simulé très efficace : 2ᵉ map vers 11 min, 3ᵉ vers 47 min, 5ᵉ vers 1 h 10.

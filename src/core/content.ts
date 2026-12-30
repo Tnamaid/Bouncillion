@@ -1,11 +1,13 @@
 /** Toutes les valeurs d'équilibrage sont ici. */
 export const TUNE = {
-  coinCap: 40,
-  coinValueGrowth: 4,      // une fusion : 2 pièces → 1 pièce qui vaut 4×
-  coinCost: 8, coinCostGrowth: 1.32, coinCostAccel: 1.005, coinsPerRank: 12,
-  mergeCostShare: 0.4,
-  upCost: 5, upGrowth: 1.17, upAccel: 1.005, slotPower: 3,
-  powerStep: 10,           // un trampoline double sa puissance tous les 10 niveaux
+  crowd: 60,               // au-delà, le contenant se remplit et chaque pièce coûte vite plus cher
+  autoMergeAt: 60,
+  coinValueGrowth: 2.5,    // une fusion : 2 pièces → 1 pièce qui vaut 2,5×
+  coinCost: 12, coinCostGrowth: 1.25, coinCostAccel: 1.005, coinsPerRank: 12,
+  coinGap: 3,              // écart maximal entre la meilleure pièce et la plus faible
+  mergeCostShare: 2,
+  upCost: 15, upGrowth: 1.45, upAccel: 1.015, slotPower: 2.2, slotUp: 4, slotScale: 8,
+  powerStep: 5,            // un trampoline double sa puissance tous les 5 niveaux
   milestone: 25,           // bonus aux autres maps : ×2 tous les 25 niveaux
   bonusPerLevel: 0.02,
   leftRate: 0.5,
@@ -19,17 +21,19 @@ export interface MapDef {
   unlock: string; cost: number; value: number;
   slotCosts: number[];
 }
+/** Prix des trampolines, du fond vers les bords. */
+const SLOTS = [0, 40, 400, 5e3, 8e4, 2e6, 8e7, 4e9, 3e11, 3e13, 4e15, 6e17, 1e20];
 export const MAPS: MapDef[] = [
   { id: 'bol', name: 'Le Bol', perk: 'La map de départ, sans règle spéciale.', unlock: '0', cost: 1, value: 1,
-    slotCosts: [0, 40, 400, 5e3, 8e4, 2e6, 8e7] },
-  { id: 'entonnoir', name: "L'Entonnoir", perk: "Combo : les rebonds rapprochés rapportent jusqu'à 3 fois plus.", unlock: '1e7', cost: 4e2, value: 60,
-    slotCosts: [0, 40, 400, 5e3, 8e4, 2e6, 8e7] },
-  { id: 'sablier', name: 'Le Sablier', perk: 'Une pièce qui passe le goulot fait un critique assuré.', unlock: '3e17', cost: 1e8, value: 2e6,
-    slotCosts: [0, 40, 400, 5e3, 8e4, 2e6, 8e7, 4e9] },
-  { id: 'escalier', name: "L'Escalier", perk: "Chaque trampoline différent touché d'affilée augmente le gain.", unlock: '1e34', cost: 1e18, value: 1e14,
-    slotCosts: [0, 40, 400, 5e3, 8e4, 2e6, 8e7, 4e9] },
-  { id: 'couronne', name: 'La Couronne', perk: 'Les pièces rares y sont 5 fois plus fréquentes.', unlock: '1e60', cost: 1e33, value: 1e26,
-    slotCosts: [0, 40, 400, 5e3, 8e4, 2e6, 8e7, 4e9, 3e11] },
+    slotCosts: SLOTS.slice(0, 11) },
+  { id: 'entonnoir', name: "L'Entonnoir", perk: "Combo : les rebonds rapprochés rapportent jusqu'à 3 fois plus.", unlock: '2e6', cost: 4e2, value: 60,
+    slotCosts: SLOTS.slice(0, 11) },
+  { id: 'sablier', name: 'Le Sablier', perk: 'Une pièce qui passe le goulot fait un critique assuré.', unlock: '3e13', cost: 1e8, value: 2e6,
+    slotCosts: SLOTS.slice(0, 11) },
+  { id: 'escalier', name: "L'Escalier", perk: "Chaque trampoline différent touché d'affilée augmente le gain.", unlock: '1e29', cost: 1e18, value: 1e14,
+    slotCosts: SLOTS.slice(0, 13) },
+  { id: 'couronne', name: 'La Couronne', perk: 'Les pièces rares y sont 5 fois plus fréquentes.', unlock: '1e51', cost: 1e33, value: 1e26,
+    slotCosts: SLOTS.slice(0, 13) },
 ];
 
 export type Branch = 'physique' | 'fortune' | 'auto';
@@ -44,13 +48,13 @@ const n = (branch: Branch, id: string, name: string, text: string, max: number, 
 export const TREE: Node[] = [
   n('physique', 'p1', 'Métal lourd', 'Tous les gains +25 % par niveau, cumulés.', 10, 1, 1.7, [], 1, 0),
   n('physique', 'p2', 'Rebond vif', 'Le jeu bouge 8 % plus vite par niveau.', 5, 3, 2.6, ['p1'], 0, 1),
-  n('physique', 'p3', 'Grande toile', 'Trampolines 7 % plus larges par niveau.', 5, 3, 2.4, ['p1'], 2, 1),
+  n('physique', 'p3', 'Grand saut', 'Une pièce qui sort du contenant rapporte 3 rebonds de plus par niveau.', 5, 3, 2.4, ['p1'], 2, 1),
   n('physique', 'p4', 'Main lourde', "Une pièce que tu relances paie +60 % par niveau à son prochain rebond.", 5, 5, 2.5, ['p2'], 0, 2),
   n('physique', 'p5', 'Parois payantes', "Toucher une paroi rapporte 4 % d'un rebond par niveau.", 5, 8, 2.8, ['p2', 'p3'], 1, 2),
   n('physique', 'p6', 'Bon artisan', 'Améliorer un trampoline coûte 8 % de moins par niveau.', 8, 5, 2.3, ['p3'], 2, 2),
   n('physique', 'p7', 'Choc en chaîne', "Deux pièces qui se cognent rapportent 25 % d'un rebond.", 1, 60, 1, ['p4'], 0, 3, true),
   n('physique', 'p8', 'Surtension', 'Tous les 40 rebonds, un trampoline paie 10 fois plus pendant 5 s.', 1, 90, 1, ['p6'], 2, 3, true),
-  n('physique', 'p9', 'Grand contenant', '2 pièces de plus à la fois, par niveau.', 5, 40, 3, ['p5'], 1, 3),
+  n('physique', 'p9', 'Frappe en série', 'Ajouter une pièce coûte 15 % de moins par niveau.', 5, 40, 3, ['p5'], 1, 3),
   n('physique', 'p10', 'Masse infinie', 'Tous les gains ×2 par niveau. Sans limite.', Infinity, 150, 3.2, ['p7', 'p8', 'p9'], 1, 4),
 
   n('fortune', 'f1', 'Coup de chance', 'Chance de critique +2 % par niveau.', 10, 1, 1.7, [], 1, 0),
