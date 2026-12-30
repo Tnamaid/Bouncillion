@@ -40,3 +40,9 @@ export function fmtTime(sec: number): string {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
   return m ? `${h} h ${m} min` : `${h} h`;
 }
+
+/** Durée longue : passe aux jours au-delà de 24 h. */
+export function fmtAge(sec: number): string {
+  const s = Math.max(0, sec), d = Math.floor(s / 86400);
+  return d ? `${d} j ${Math.floor((s % 86400) / 3600)} h` : fmtTime(s);
+}

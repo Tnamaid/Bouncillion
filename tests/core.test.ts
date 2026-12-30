@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { D, fmt, suffix } from '../src/core/num';
+import { D, fmt, fmtAge, suffix } from '../src/core/num';
 import { MAPS, TREE, NODE } from '../src/core/content';
 import * as E from '../src/core/economy';
 import { deserialize, offline, serialize } from '../src/core/save';
@@ -84,6 +84,23 @@ describe('arbre et prestige', () => {
     const s = E.newState(); s.tree.a1 = 1; s.money = E.coinCost(s, 0).mul(3); expect(E.autoStep(s)).toEqual([]);
     s.money = E.coinCost(s, 0).mul(4); expect(E.autoStep(s).length).toBe(1);
   });
+});
+
+describe('stats par map', () => {
+  it("compte l'argent de chaque map et le garde après un prestige", () => {
+    const s = rich(); E.unlockMap(s, 1); s.current = 0; const before = s.run;
+    E.earn(s, D(50), 0); const g = E.earnIdle(s, 0, 10);
+    expect(s.maps[0].earned.eq(50)).toBe(true); expect(s.maps[1].earned.eq(g)).toBe(true); expect(g.gt(0)).toBe(true);
+    expect(s.run.eq(before.add(50).add(g))).toBe(true);
+    s.maps[1].since = 123; s.run = D(1e20); E.refonte(s);
+    expect(s.maps[1].earned.eq(g)).toBe(true); expect(s.maps[1].since).toBe(123);
+  });
+  it('une ancienne partie sans ces stats se charge', () => {
+    const o = JSON.parse(serialize(rich())); o.time = 600; for (const m of o.maps) { delete m.earned; delete m.since; }
+    const s = deserialize(JSON.stringify(o))!; expect(s.maps[0].earned.eq(0)).toBe(true);
+    expect(Math.abs(Date.now() - s.maps[0].since - 600e3)).toBeLessThan(2000);
+  });
+  it('affiche les durées', () => { expect(fmtAge(-5)).toBe('0 s'); expect(fmtAge(90000)).toBe('1 j 1 h'); });
 });
 
 describe('sauvegarde', () => {

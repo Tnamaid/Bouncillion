@@ -11,7 +11,7 @@ const comboF = (i: number) => 1 + ((i === 1 ? 2 : 0) + 0.5 * E.lv(s, 'f5')) * 0.
 const rate = () => { let r = E.idleRate(s, s.current); r = r.add(E.mapRate(s, s.current).mul(critF() * comboF(s.current) * (1 + 0.08 * E.lv(s, 'p2')))); return r; };
 let last = '';
 for (let t = 0; t < HOURS * 3600; t++) {
-  s.time++; s.runTime++; E.earn(s, rate()); since++;
+  s.time++; s.runTime++; E.earn(s, rate(), s.current); since++;
   let bought = false;
   const nm = E.nextMap(s);
   if (nm > 0 && E.unlockMap(s, nm)) { log(`map ${MAPS[nm].name} (prestiges ${s.refontes})`); bought = true; }

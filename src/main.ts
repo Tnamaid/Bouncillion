@@ -1,5 +1,5 @@
 import './ui/style.css';
-import { fmt, fmtTime, type D } from './core/num';
+import { fmt, fmtAge, fmtTime, type D } from './core/num';
 import { MAPS, TUNE } from './core/content';
 import * as E from './core/economy';
 import { deserialize, offline, serialize } from './core/save';
@@ -74,6 +74,7 @@ function start(data: any): void {
       set($('upinfo').children[1], l + 1 === step ? 'Prochain niveau : gains ×2 !' : `Gains ×2 au niveau ${step}`);
       btn('up', null, E.upCost(s, i, k));
     }
+    set($('st-coin'), `Niveau ${Math.max(...m.coins) + 1}`); set($('st-gain'), fmt(m.earned)); set($('st-time'), fmtAge((Date.now() - m.since) / 1000));
     setSound(s.sound);
   }
 

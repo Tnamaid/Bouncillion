@@ -45,7 +45,7 @@ export class Play {
     for (const c of spare) { this.burst(c.body.position.x, c.body.position.y, coinColor(c.rank), 6); this.arena.remove(c); }
   }
 
-  private pay(g: D): void { E.earn(this.s, g); this.windowGain = this.windowGain.add(g); }
+  private pay(g: D): void { E.earn(this.s, g, this.s.current); this.windowGain = this.windowGain.add(g); }
   /** Petit gain (paroi, choc) : une part d'un rebond moyen. */
   private side(c: Coin, share: number, x: number, y: number): void {
     let p = D(0), n = 0; this.map.levels.forEach((l, k) => { if (l) { p = p.add(E.power(k, l)); n++; } });
@@ -104,7 +104,7 @@ export class Play {
     this.arena.step(dt, 1 + 0.08 * this.lv('p2'));
     for (const [r, x, y] of this.ghosts) this.arena.add(r, { x, y, vx: (Math.random() - 0.5) * 10, vy: -13 }, 4);
     this.ghosts = [];
-    E.earn(s, E.idleRate(s, s.current).mul(dt));
+    E.earnIdle(s, s.current, dt);
     this.window += dt;
     if (this.window >= 5) { // rendement réel, utilisé quand la map n'est plus affichée
       const x = this.windowGain.div(E.perHitSecond(s, s.current).mul(this.window)).toNumber();

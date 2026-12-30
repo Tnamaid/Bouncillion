@@ -7,6 +7,8 @@ export interface MapState {
   bought: number;    // pièces achetées depuis le prestige
   levels: number[];  // niveau de chaque trampoline, 0 = pas encore posé
   eff: number;       // rebonds payés par pièce et par seconde, mesurés
+  earned: D;         // argent rapporté par cette map depuis son déblocage
+  since: number;     // date du déblocage
 }
 export type AutoKey = 'coin' | 'merge' | 'up' | 'slot';
 export interface State {
@@ -21,7 +23,7 @@ export interface State {
 }
 
 export const freshMap = (i: number, unlocked: boolean): MapState => ({
-  unlocked, coins: [0], bought: 0, levels: MAPS[i].slotCosts.map((_, k) => (k === 0 ? 1 : 0)), eff: T.hitsPerCoin,
+  unlocked, coins: [0], bought: 0, levels: MAPS[i].slotCosts.map((_, k) => (k === 0 ? 1 : 0)), eff: T.hitsPerCoin, earned: D(0), since: Date.now(),
 });
 export const newState = (): State => ({
   v: 1, money: D(0), run: D(0), best: D(0), tokens: D(0), tree: {},
@@ -73,9 +75,19 @@ export function idleRate(s: State, except: number | null): D {
   s.maps.forEach((m, i) => { if (m.unlocked && i !== except) r = r.add(mapRate(s, i).mul(leftShare(s))); });
   return r;
 }
-export function earn(s: State, n: D): void {
+/** Gain attribué à une map. */
+export function earn(s: State, n: D, map: number): void {
+  s.maps[map].earned = s.maps[map].earned.add(n);
   s.money = s.money.add(n); s.run = s.run.add(n);
   if (s.money.gt(s.best)) s.best = s.money;
+}
+
+/** Fait produire les maps non affichées pendant `sec` secondes. */
+export function earnIdle(s: State, except: number | null, sec: number): D {
+  let total = D(0);
+  const gains = s.maps.map((m, i) => (m.unlocked && i !== except ? mapRate(s, i).mul(leftShare(s) * sec) : D(0)));
+  gains.forEach((g, i) => { if (g.gt(0)) { earn(s, g, i); total = total.add(g); } });
+  return total;
 }
 
 // ── Achats ───────────────────────────────────────────────────────────────
@@ -150,7 +162,7 @@ export function cheapest(s: State, i: number): number {
 export const nextMap = (s: State): number => s.maps.findIndex(m => !m.unlocked);
 export function unlockMap(s: State, i: number): boolean {
   if (i !== nextMap(s) || !pay(s, D(MAPS[i].unlock))) return false;
-  s.maps[i].unlocked = true; return true;
+  s.maps[i].unlocked = true; s.maps[i].since = Date.now(); return true;
 }
 
 // ── Arbre ────────────────────────────────────────────────────────────────
@@ -180,7 +192,7 @@ export function refonte(s: State): boolean {
   s.maps = s.maps.map((m, i) => {
     const f = freshMap(i, m.unlocked);
     if (lv(s, 'a8')) f.levels = m.levels.map((l, k) => Math.max(k === 0 ? 1 : 0, Math.floor(l * 0.2)));
-    f.eff = m.eff;
+    f.eff = m.eff; f.earned = m.earned; f.since = m.since;
     return f;
   });
   const start = lv(s, 'a9');
