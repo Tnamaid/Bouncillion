@@ -29,7 +29,7 @@ export const clearSprites = (): void => cache.clear();
 
 export interface Pop { x: number; y: number; text: string; big: number; t: number }
 export interface Spark { x: number; y: number; vx: number; vy: number; t: number; c: string }
-export interface Scene { arena: Arena; levels: number[]; sel: number; next: number; can: boolean[]; over: number[]; pops: Pop[]; sparks: Spark[]; shake: number; rain: boolean; calm: boolean; time: number }
+export interface Scene { arena: Arena; levels: number[]; sel: number; cheap: number; next: number; can: boolean[]; over: number[]; pops: Pop[]; sparks: Spark[]; shake: number; rain: boolean; calm: boolean; time: number }
 
 function container(g: CanvasRenderingContext2D, s: Shape): void {
   g.lineJoin = g.lineCap = 'round';
@@ -96,7 +96,9 @@ export class Renderer {
       const q = a.squash[k] * 9, hot = s.over[k] > 0;
       g.strokeStyle = '#fff3d6'; g.lineWidth = 3; g.lineCap = 'round';
       for (const x of [-w + 8, w - 8]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x * 0.9, 13); g.stroke(); }
-      g.strokeStyle = s.sel === k ? '#ffffff' : '#7d1b1a'; g.lineWidth = s.sel === k ? 17 : 13; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke();
+      const ring = s.sel === k ? '#ffffff' : s.cheap === k ? '#ffc93c' : '';
+      if (s.sel === k && s.cheap === k) { g.strokeStyle = '#ffc93c'; g.lineWidth = 22; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke(); }
+      g.strokeStyle = ring || '#7d1b1a'; g.lineWidth = ring ? 17 : 13; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke();
       g.strokeStyle = hot ? '#ffe45c' : '#ff5a4e'; g.lineWidth = 9; g.beginPath(); g.moveTo(-w + 5, 0); g.quadraticCurveTo(0, q * 2, w - 5, 0); g.stroke();
       g.strokeStyle = hot ? '#ffffff' : '#ff9d8f'; g.lineWidth = 2; g.beginPath(); g.moveTo(-w + 8, -2.5); g.quadraticCurveTo(0, q * 2 - 2.5, w - 8, -2.5); g.stroke();
       g.restore();

@@ -32,9 +32,10 @@ function start(data: any): void {
   const picked = () => (play.sel >= 0 && s.maps[s.current].levels[play.sel] ? play.sel : -1);
   const acts: Record<string, () => boolean> = {
     coin: () => !!E.buyCoin(s, s.current), merge: () => !!E.merge(s, s.current),
-    slot: () => E.buySlot(s, s.current) >= 0, up: () => picked() >= 0 && E.upgrade(s, s.current, picked()),
+    slot: () => E.buySlot(s, s.current) >= 0, cheap: () => E.upgrade(s, s.current, E.cheapest(s, s.current)),
+    up: () => picked() >= 0 && E.upgrade(s, s.current, picked()),
   };
-  const act = (k: string) => { const ok = acts[k](); if (ok) { if (k !== 'up') play.sync(); click(); hud(); } return ok; };
+  const act = (k: string) => { const ok = acts[k](); if (ok) { if (k !== 'up' && k !== 'cheap') play.sync(); click(); hud(); } return ok; };
   for (const k of Object.keys(acts)) {
     const b = $('b-' + k); let t = 0;
     const stop = () => clearTimeout(t);
@@ -53,8 +54,8 @@ function start(data: any): void {
   $('prev').addEventListener('click', () => go(s.current - 1)); $('next').addEventListener('click', () => go(s.current + 1));
 
   const set = (el: Element, t: string) => { if (el.textContent !== t) el.textContent = t; };
-  const btn = (k: string, sub: string | null, cost: D | null) => {
-    const b = $('b-' + k); if (sub !== null) set(b.children[1], sub); set(b.lastElementChild!, cost ? fmt(cost) : '');
+  const btn = (k: string, sub: string, cost: D | null) => {
+    const b = $('b-' + k); set(b.children[1], sub); set(b.lastElementChild!, cost ? fmt(cost) : '');
     const ok = !!cost && s.money.gte(cost); b.classList.toggle('ok', ok); b.setAttribute('aria-disabled', String(!ok));
   };
   function hud(): void {
@@ -67,13 +68,10 @@ function start(data: any): void {
     btn('coin', `${m.coins.length} en jeu`, E.coinCost(s, i));
     btn('merge', pair ? `${m.coins[pair[0]] + 1}+${m.coins[pair[0]] + 1} → ${m.coins[pair[0]] + 2}` : 'pas de paire', pair ? E.mergeCost(s, i) : null);
     btn('slot', n < 0 ? 'tous posés' : `${n + 1}ᵉ sur ${m.levels.length}`, n < 0 ? null : E.slotCost(i, n));
-    $('uphint').hidden = k >= 0; $('upinfo').hidden = $('b-up').hidden = k < 0;
-    if (k >= 0) {
-      const l = m.levels[k], step = (Math.floor(l / TUNE.powerStep) + 1) * TUNE.powerStep;
-      set($('upinfo').children[0], `Trampoline ${k + 1}, niv. ${l}`);
-      set($('upinfo').children[1], l + 1 === step ? 'Prochain niveau : gains ×2 !' : `Gains ×2 au niveau ${step}`);
-      btn('up', null, E.upCost(s, i, k));
-    }
+    const c = E.cheapest(s, i), next2 = (l: number) => (Math.floor(l / TUNE.powerStep) + 1) * TUNE.powerStep;
+    btn('cheap', `contour jaune, niv. ${m.levels[c]}`, E.upCost(s, i, c));
+    $('uphint').hidden = k >= 0; $('b-up').hidden = k < 0;
+    if (k >= 0) btn('up', `niv. ${m.levels[k]}, gains ×2 au ${next2(m.levels[k])}`, E.upCost(s, i, k));
     set($('st-coin'), `Niveau ${Math.max(...m.coins) + 1}`); set($('st-gain'), fmt(m.earned)); set($('st-time'), fmtAge((Date.now() - m.since) / 1000));
     setSound(s.sound);
   }
@@ -85,7 +83,7 @@ function start(data: any): void {
     // Retour d'arrière-plan : on compte l'absence d'un coup, sans rejouer la physique.
     if (dt > 2) { away(); return; }
     s.seen = Date.now(); play.tick(dt);
-    ren.draw({ arena: play.arena, levels: play.map.levels, sel: play.sel, next: E.nextSlot(play.map), can: play.map.levels.map((l, k) => l > 0 && s.money.gte(E.upCost(s, s.current, k))), over: play.over, pops: play.pops, sparks: play.sparks, shake: play.shake, rain: play.rainLeft > 0, calm: s.calm, time: s.time });
+    ren.draw({ arena: play.arena, levels: play.map.levels, sel: play.sel, cheap: E.cheapest(s, s.current), next: E.nextSlot(play.map), can: play.map.levels.map((l, k) => l > 0 && s.money.gte(E.upCost(s, s.current, k))), over: play.over, pops: play.pops, sparks: play.sparks, shake: play.shake, rain: play.rainLeft > 0, calm: s.calm, time: s.time });
     if ((hudIn -= dt) <= 0) { hudIn = 0.12; hud(); ui.update(); }
     if ((saveIn -= dt) <= 0) { saveIn = 10; save(); }
   }
