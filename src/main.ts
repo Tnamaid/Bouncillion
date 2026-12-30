@@ -1,0 +1,94 @@
+import './ui/style.css';
+import { fmt, fmtTime, type D } from './core/num';
+import { MAPS } from './core/content';
+import * as E from './core/economy';
+import { deserialize, offline, serialize } from './core/save';
+import { Play } from './play';
+import { clearSprites, Renderer, THEME } from './ui/draw';
+import { panels } from './ui/panels';
+import { chord, click, setSound, wake } from './ui/sound';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const KEY = 'bouncillion-save';
+const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+const hot = (window as any).claude?.hot;
+
+function start(data: any): void {
+  const a = deserialize(read()), b = deserialize(typeof data?.save === 'string' ? data.save : null);
+  let s = (a && b ? (a.seen >= b.seen ? a : b) : a ?? b) ?? E.newState();
+  let play!: Play, toastT = 0;
+  const save = () => { try { localStorage.setItem(KEY, serialize(s)); } catch { /* stockage indisponible : le jeu continue */ } };
+  const toast = (t: string, ms = 2600) => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = window.setTimeout(() => $('toast').classList.remove('on'), ms); };
+  const paint = () => { const t = THEME[s.current]; document.documentElement.style.setProperty('--ground', t.bg); document.documentElement.style.setProperty('--deep', t.deep); };
+  const go = (m: number) => { if (s.maps[m]?.unlocked) { play.enter(m); paint(); hud(); } };
+  const boot = (n: E.State) => { s = n; play = new Play(s); play.onTier = x => { toast(`Nouveau palier : ${x} !`); chord(5); play.burst(200, 250, '#ffc93c', 50); }; setSound(s.sound); paint(); };
+  const away = () => { const r = offline(s, Date.now()); if (r.sec >= 60 && r.gain.gte(1)) toast(`${fmtTime(r.sec)} d'absence : +${fmt(r.gain)}`, 5000); };
+
+  boot(s); away();
+  const cv = $<HTMLCanvasElement>('cv'), ren = new Renderer(cv);
+  const ui = panels({ play: () => play, go, save, toast, load: n => { n.seen = Date.now(); boot(n); save(); hud(); } });
+
+  // Achats : un appui, ou garder appuyé pour enchaîner.
+  const target = () => (play.sel >= 0 && s.maps[s.current].levels[play.sel] ? play.sel : E.cheapest(s, s.current));
+  const acts: Record<string, () => boolean> = {
+    coin: () => !!E.buyCoin(s, s.current), merge: () => !!E.merge(s, s.current),
+    slot: () => E.buySlot(s, s.current) >= 0, up: () => E.upgrade(s, s.current, target()),
+  };
+  const act = (k: string) => { const ok = acts[k](); if (ok) { if (k !== 'up') play.sync(); click(); hud(); } return ok; };
+  for (const k of Object.keys(acts)) {
+    const b = $('b-' + k); let t = 0;
+    const stop = () => clearTimeout(t);
+    b.addEventListener('pointerdown', e => {
+      if (e.button) return; stop(); act(k); let wait = 130;
+      const rep = () => { act(k); wait = Math.max(35, wait * 0.93); t = window.setTimeout(rep, wait); };
+      t = window.setTimeout(rep, 380);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+    addEventListener('blur', stop);
+    b.addEventListener('click', e => { if (e.detail === 0) act(k); });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  cv.addEventListener('pointerdown', e => { const p = ren.toWorld(e.clientX, e.clientY); play.tap(p.x, p.y); hud(); });
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+  $('prev').addEventListener('click', () => go(s.current - 1)); $('next').addEventListener('click', () => go(s.current + 1));
+
+  const set = (el: Element, t: string) => { if (el.textContent !== t) el.textContent = t; };
+  const btn = (k: string, sub: string, cost: D | null, can = true) => {
+    const b = $('b-' + k); set(b.children[1], sub); set(b.children[2], cost ? fmt(cost) : '');
+    const ok = !!cost && can && s.money.gte(cost); b.classList.toggle('ok', ok); b.setAttribute('aria-disabled', String(!ok));
+  };
+  function hud(): void {
+    const i = s.current, m = s.maps[i], k = target(), n = E.nextSlot(m), pair = E.mergePair(m);
+    set($('money'), fmt(s.money)); set($('rate'), `${fmt(play.rate())} par seconde`);
+    set($('mapname'), MAPS[i].name);
+    const bonus = E.receivedBonus(s, i); set($('mapbonus'), bonus.gt(1.05) ? `autres maps : ×${fmt(bonus)}` : 'aucun bonus reçu');
+    $<HTMLButtonElement>('prev').disabled = i === 0; $<HTMLButtonElement>('next').disabled = !s.maps[i + 1]?.unlocked;
+    const can = E.canAddCoin(s, i); set($('b-coin').children[0], `Pièce ${E.newCoinRank(m) + 1}`);
+    btn('coin', can ? `${m.coins.length}/${E.coinCap(s)}` : 'fusionne !', E.coinCost(s, i), can);
+    btn('merge', pair ? `${m.coins[pair[0]] + 1}+${m.coins[pair[0]] + 1} → ${m.coins[pair[0]] + 2}` : 'pas de paire', pair ? E.mergeCost(s, i) : null);
+    btn('slot', n < 0 ? 'tous posés' : `${n}/${m.levels.length} posés`, n < 0 ? null : E.slotCost(i, n));
+    btn('up', `n° ${k + 1} · niv. ${m.levels[k]}`, E.upCost(s, i, k));
+    setSound(s.sound);
+  }
+
+  let last = performance.now(), hudIn = 0, saveIn = 10;
+  function frame(now: number): void {
+    requestAnimationFrame(frame);
+    const dt = Math.max(0, (now - last) / 1000); last = now;
+    // Retour d'arrière-plan : on compte l'absence d'un coup, sans rejouer la physique.
+    if (dt > 2) { away(); return; }
+    s.seen = Date.now(); play.tick(dt);
+    ren.draw({ arena: play.arena, levels: play.map.levels, sel: play.sel, next: E.nextSlot(play.map), over: play.over, pops: play.pops, sparks: play.sparks, shake: play.shake, rain: play.rainLeft > 0, calm: s.calm, time: s.time });
+    if ((hudIn -= dt) <= 0) { hudIn = 0.12; hud(); ui.update(); }
+    if ((saveIn -= dt) <= 0) { saveIn = 10; save(); }
+  }
+  const ro = new ResizeObserver(() => ren.resize()); ro.observe(cv); ren.resize();
+  document.fonts?.ready.then(clearSprites);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
+  hot?.snapshot?.(() => ({ save: serialize(s) }));
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches && !a && !b) s.calm = true;
+  if (innerWidth >= 900) ui.show('maps');
+  if (!a && !b) toast('Touche le trampoline pour relancer ta pièce', 7000);
+  hud(); requestAnimationFrame(frame);
+}
+if (hot?.ready) hot.ready(start); else start(hot?.data);
