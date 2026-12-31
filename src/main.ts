@@ -50,6 +50,7 @@ function start(data: any): void {
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
   cv.addEventListener('pointerdown', e => { const p = ren.toWorld(e.clientX, e.clientY); play.tap(p.x, p.y); hud(); });
+  $('unsel').addEventListener('click', () => { play.sel = -1; hud(); });
   addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
   $('prev').addEventListener('click', () => go(s.current - 1)); $('next').addEventListener('click', () => go(s.current + 1));
 
@@ -70,8 +71,8 @@ function start(data: any): void {
     btn('slot', n < 0 ? 'tous posés' : `${n + 1}ᵉ sur ${m.levels.length}`, n < 0 ? null : E.slotCost(i, n));
     const c = E.cheapest(s, i), next2 = (l: number) => (Math.floor(l / TUNE.powerStep) + 1) * TUNE.powerStep;
     btn('cheap', `contour jaune, niv. ${m.levels[c]}`, E.upCost(s, i, c));
-    $('uphint').hidden = k >= 0; $('b-up').hidden = k < 0;
-    if (k >= 0) btn('up', `niv. ${m.levels[k]}, gains ×2 au ${next2(m.levels[k])}`, E.upCost(s, i, k));
+    $('uphint').hidden = k >= 0; $('chosen').hidden = k < 0;
+    if (k >= 0) btn('up', `niv. ${m.levels[k]}, ×2 au ${next2(m.levels[k])}`, E.upCost(s, i, k));
     set($('st-coin'), `Niveau ${Math.max(...m.coins) + 1}`); set($('st-gain'), fmt(m.earned)); set($('st-time'), fmtAge((Date.now() - m.since) / 1000));
     setSound(s.sound);
   }

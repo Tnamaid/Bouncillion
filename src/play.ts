@@ -89,8 +89,8 @@ export class Play {
   tap(x: number, y: number): void {
     let best = -1, bd = 46;
     this.arena.shape.slots.forEach((q, k) => { if (!this.map.levels[k]) return; const d = Math.hypot(q.x - x, (q.y - y) * 0.9); if (d < bd) { bd = d; best = k; } });
-    if (best >= 0) {
-      this.sel = best; this.arena.push(best); this.burst(this.arena.shape.slots[best].x, this.arena.shape.slots[best].y, '#ff9d8f', 10); }
+    this.sel = best; // toucher à côté désélectionne
+    if (best >= 0) { this.arena.push(best); this.burst(this.arena.shape.slots[best].x, this.arena.shape.slots[best].y, '#ff9d8f', 10); }
   }
 
   tick(dt: number): void {
