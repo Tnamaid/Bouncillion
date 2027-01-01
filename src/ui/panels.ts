@@ -4,12 +4,13 @@ import * as E from '../core/economy';
 import { deserialize, offlineCap, serialize } from '../core/save';
 import type { Play } from '../play';
 import { thumb } from './draw';
+import { lg } from '../core/journal';
 import { chord, click } from './sound';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const TITLES: Record<string, string> = { maps: 'Maps', tree: 'Arbre', melt: 'Prestige', opts: 'Réglages' };
 const BR: [Branch, string][] = [['physique', 'Physique'], ['fortune', 'Fortune'], ['auto', 'Automatisation']];
-export interface Hooks { play(): Play; go(map: number): void; load(s: E.State): void; save(): void; toast(t: string): void }
+export interface Hooks { play(): Play; go(map: number): void; load(s: E.State): void; save(): void; toast(t: string): void; note(k: string, x?: Record<string, unknown>): void; track(on: boolean): void; journal(): { count: number; state: string; text: string } }
 
 export function panels(h: Hooks) {
   let open: string | null = null, branch: Branch = 'physique', sel = 'p1', armed = '', thumbs = '';
@@ -21,7 +22,7 @@ export function panels(h: Hooks) {
   const rows = [...document.querySelectorAll<HTMLElement>('.map')];
   rows.forEach((r, i) => r.querySelector('button')!.addEventListener('click', () => {
     const s = st();
-    if (!s.maps[i].unlocked) { if (!E.unlockMap(s, i)) return; chord(4); h.toast(`${MAPS[i].name} est à toi !`); }
+    if (!s.maps[i].unlocked) { if (!E.unlockMap(s, i)) return; h.note('unlock', { m: i }); chord(4); h.toast(`${MAPS[i].name} est à toi !`); }
     h.go(i); h.save(); if (innerWidth < 900) show(null); update();
   }));
   // Arbre
@@ -35,23 +36,24 @@ export function panels(h: Hooks) {
   build();
   document.querySelectorAll<HTMLElement>('[data-b]').forEach(b => b.addEventListener('click', () => { branch = b.dataset.b as Branch; sel = TREE.find(x => x.branch === branch)!.id; build(); update(); }));
   tree.addEventListener('click', e => { const n = (e.target as Element).closest<HTMLElement>('[data-n]'); if (n) { sel = n.dataset.n!; update(); } });
-  $('detail').querySelector('button')!.addEventListener('click', () => { if (E.buyNode(st(), sel)) { chord(3); h.play().sync(); h.save(); update(); } });
+  $('detail').querySelector('button')!.addEventListener('click', () => { if (E.buyNode(st(), sel)) { h.note('node', { id: sel, l: E.lv(st(), sel) }); chord(3); h.play().sync(); h.save(); update(); } });
   // Prestige
   $('p-melt').innerHTML = `<p>Échange tout ce que tu as gagné contre des jetons. Ils servent dans l'arbre et restent pour toujours. Rien ne t'oblige à le faire : plus tu attends, plus tu en reçois.</p><div><p class="huge"></p><p class="sub"></p></div><dl><div><dt>Remis à zéro</dt><dd>Argent, pièces et trampolines</dd></div><div><dt>Conservé</dt><dd>Maps débloquées, arbre, jetons</dd></div></dl><button class="btn"></button>`;
   $('p-melt').querySelector('button')!.addEventListener('click', () => {
     if (armed !== 'melt') { armed = 'melt'; update(); return; }
-    armed = ''; const g = E.refonteGain(st());
-    if (E.refonte(st())) { h.go(st().maps.filter(m => m.unlocked).length - 1); h.toast(`+${fmt(g)} jetons à dépenser dans l'arbre`); chord(5); h.save(); show('tree'); }
+    armed = ''; const g = E.refonteGain(st()), sec = Math.round(st().runTime), had = st().tokens, run = st().run;
+    if (E.refonte(st())) { h.note('prestige', { gain: lg(g), had: lg(had), run: lg(run), sec }); h.go(st().maps.filter(m => m.unlocked).length - 1); h.toast(`+${fmt(g)} jetons à dépenser dans l'arbre`); chord(5); h.save(); show('tree'); }
   });
   // Réglages
   const tog = (id: string, t: string) => `<button class="row" data-o="${id}"><span>${t}</span><em></em></button>`;
   $('p-opts').innerHTML = tog('sound', 'Sons') + tog('calm', 'Effets réduits') +
     `<h3>Automatisation</h3><p>À débloquer dans l'arbre. Elle dépense au plus un quart de ton argent à la fois.</p>` + tog('coin', 'Ajouter des pièces') + tog('merge', 'Fusionner') + tog('up', 'Améliorer les trampolines') + tog('slot', 'Poser les trampolines') +
+    `<h3>Suivi de ta partie</h3><p>Note tes achats, tes attentes et ta progression pour régler l'équilibrage. C'est privé : toi seul, et Claude quand tu le lui demandes.</p>` + tog('track', 'Suivre ma partie') + `<p id="jstate"></p><button class="btn soft" id="jcopy">Copier le suivi</button>` +
     `<h3>Partie</h3><p id="stats"></p><p>Ta partie est gardée sur cet appareil. Pour la déplacer, copie ce texte et colle-le sur l'autre.</p><textarea id="saveText" aria-label="Texte de sauvegarde" spellcheck="false"></textarea><div class="two"><button class="btn soft" id="exp">Copier ma partie</button><button class="btn soft" id="imp">Charger ce texte</button></div><button class="btn red" id="wipe"></button>`;
   const AUTO: Record<string, string> = { coin: 'a1', merge: 'a2', up: 'a3', slot: 'a5' };
   document.querySelectorAll<HTMLElement>('[data-o]').forEach(b => b.addEventListener('click', () => {
     const s = st(), o = b.dataset.o!;
-    if (o === 'sound') s.sound = !s.sound; else if (o === 'calm') s.calm = !s.calm; else s.auto[o as E.AutoKey] = !s.auto[o as E.AutoKey];
+    if (o === 'sound') s.sound = !s.sound; else if (o === 'calm') s.calm = !s.calm; else if (o === 'track') { s.track = !s.track; h.track(s.track); } else s.auto[o as E.AutoKey] = !s.auto[o as E.AutoKey];
     h.save(); update();
   }));
   const area = $<HTMLTextAreaElement>('saveText');
@@ -59,6 +61,7 @@ export function panels(h: Hooks) {
     area.value = btoa(serialize(st())); area.select();
     try { await navigator.clipboard.writeText(area.value); h.toast('Partie copiée'); } catch { h.toast('Sélectionne le texte et copie-le'); }
   });
+  $('jcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(h.journal().text); h.toast('Suivi copié'); } catch { h.toast('Copie refusée par le navigateur'); } });
   $('imp').addEventListener('click', () => {
     let s: E.State | null = null; try { s = deserialize(atob(area.value.trim())); } catch { /* texte invalide */ }
     if (!s) { h.toast("Ce texte n'est pas une partie valide"); return; }
@@ -109,9 +112,10 @@ export function panels(h: Hooks) {
       b.disabled = !ok; b.classList.toggle('red', armed === 'melt'); set(b, !ok ? 'Pas encore' : armed === 'melt' ? 'Oui, tout échanger' : 'Faire un prestige');
     } else if (open === 'opts') {
       document.querySelectorAll<HTMLButtonElement>('[data-o]').forEach(b => {
-        const o = b.dataset.o!, lock = AUTO[o] && !E.lv(s, AUTO[o]), on = o === 'sound' ? s.sound : o === 'calm' ? s.calm : s.auto[o as E.AutoKey];
+        const o = b.dataset.o!, lock = AUTO[o] && !E.lv(s, AUTO[o]), on = o === 'sound' ? s.sound : o === 'calm' ? s.calm : o === 'track' ? s.track : s.auto[o as E.AutoKey];
         b.disabled = !!lock; b.setAttribute('aria-pressed', String(!lock && on)); set(b.querySelector('em'), lock ? 'Dans l\'arbre' : on ? 'Oui' : 'Non');
       });
+      const j = h.journal(); set($('jstate'), `${j.count} action${j.count > 1 ? 's' : ''} notée${j.count > 1 ? 's' : ''}. ${j.state === 'ok' ? 'Suivi envoyé automatiquement.' : j.state === 'attente' ? 'Connexion en cours.' : 'Gardé sur cet appareil : envoi impossible ici.'}`);
       set($('stats'), `Record : ${fmt(s.best)}. Temps de jeu : ${fmtTime(s.time)}. Prestiges : ${s.refontes}. Gains hors ligne : ${fmtTime(offlineCap(s))} au plus.`);
       set($('wipe'), armed === 'wipe' ? 'Oui, tout effacer' : 'Recommencer de zéro');
     }

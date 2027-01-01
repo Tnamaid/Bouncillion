@@ -18,7 +18,7 @@ export interface State {
   maps: MapState[]; current: number;
   refontes: number; time: number; runTime: number;
   auto: Record<AutoKey, boolean>;
-  sound: boolean; calm: boolean;
+  sound: boolean; calm: boolean; track: boolean;
   seen: number;
 }
 
@@ -30,7 +30,7 @@ export const newState = (): State => ({
   maps: MAPS.map((_, i) => freshMap(i, i === 0)), current: 0,
   refontes: 0, time: 0, runTime: 0,
   auto: { coin: true, merge: true, up: true, slot: true },
-  sound: true, calm: false, seen: Date.now(),
+  sound: true, calm: false, track: true, seen: Date.now(),
 });
 
 export const lv = (s: State, id: string): number => s.tree[id] ?? 0;

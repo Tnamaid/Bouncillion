@@ -21,6 +21,7 @@ npm run dev
 | `npm run build` | Construit le jeu en un seul fichier, `dist/index.html` |
 | `npm test` | Lance les tests des règles et de la physique |
 | `npm run pace` | Simule une partie pour mesurer le rythme |
+| `npm run analyse -- fichier.json` | Résume un journal de partie : attentes, rentabilité, progression |
 
 ## Organisation
 

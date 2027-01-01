@@ -45,7 +45,7 @@ export function deserialize(text: string | null): State | null {
   s.refontes = int(o.refontes, 0, 0);
   s.time = int(o.time, 0, 0); s.runTime = int(o.runTime, 0, 0);
   for (const k of ['coin', 'merge', 'up', 'slot'] as const) s.auto[k] = o.auto?.[k] !== false;
-  s.sound = o.sound !== false; s.calm = o.calm === true;
+  s.sound = o.sound !== false; s.calm = o.calm === true; s.track = o.track !== false;
   s.seen = int(o.seen, 0, Date.now());
   return s;
 }
