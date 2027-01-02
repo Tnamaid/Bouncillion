@@ -136,4 +136,13 @@ Ces points remplacent ce qui est dit plus haut.
 - Les trampolines peuvent couvrir toute la paroi, du fond jusqu'aux bords. Les pièces peuvent passer par-dessus bord ; une fois tombées, elles réapparaissent par le haut.
 - On touche un trampoline pour le choisir, puis on l'améliore.
 - Début ralenti : niveaux plus chers, mais plus puissants. Un trampoline double sa puissance tous les 5 niveaux.
-- Joueur simulé très efficace : 2ᵉ map vers 11 min, 3ᵉ vers 47 min, 5ᵉ vers 1 h 10.
+
+## Équilibrage 2, d'après une vraie partie suivie
+
+Constat : les 5 maps en 17 min 30, puis un prestige qui payait plus de deux fois tout l'arbre. Chaque nouvelle map était quasi gratuite et multipliait toutes les autres.
+
+- Bonus d'une map aux autres : +2 % par niveau, ×2 tous les 100 niveaux (au lieu de 25).
+- Prix et gains des maps 2 à 5 refaits : les premiers achats d'une nouvelle map se remboursent en une vingtaine de secondes.
+- Jetons de prestige selon le nombre de chiffres gagnés : une dizaine au premier prestige utile.
+- Le joueur simulé (`sim/pace.ts`) copie la façon de jouer observée. Il donne : maps vers 11 min, 40 min, 1 h 35 et 3 h 40 ; premier prestige utile vers 50 min.
+- À surveiller : la progression ralentit nettement après 5 h.

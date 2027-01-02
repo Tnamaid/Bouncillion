@@ -182,9 +182,12 @@ export const anyNode = (s: State): boolean => TREE.some(x => nodeBuyable(s, x.id
 
 // ── Prestige ──────────────────────────────────────────────────────────────
 export function refonteGain(s: State): D {
-  if (s.run.lt(T.tokenBase)) return D(0);
-  return s.run.div(T.tokenBase).pow(T.tokenPow).mul(T.tokenMul * (1 + 0.15 * lv(s, 'f9'))).floor();
+  const over = s.run.lte(1) ? 0 : s.run.log10() - T.tokenFrom;
+  return over <= 0 ? D(0) : D(over ** T.tokenPow * T.tokenMul * (1 + 0.15 * lv(s, 'f9'))).floor();
 }
+/** Gain à atteindre pour obtenir un premier jeton. */
+export const refonteFrom = (s: State): D =>
+  Decimal.pow(10, T.tokenFrom + (1 / (T.tokenMul * (1 + 0.15 * lv(s, 'f9')))) ** (1 / T.tokenPow));
 export function refonte(s: State): boolean {
   const g = refonteGain(s);
   if (g.lt(1)) return false;
@@ -196,7 +199,7 @@ export function refonte(s: State): boolean {
     return f;
   });
   const start = lv(s, 'a9');
-  s.money = start ? Decimal.pow(1000, start) : D(0);
+  s.money = start ? Decimal.pow(T.startBoost, start) : D(0);
   s.run = D(0); s.runTime = 0; s.refontes++;
   return true;
 }

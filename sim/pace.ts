@@ -1,61 +1,59 @@
 import { D, fmt, fmtTime } from '../src/core/num';
 import { MAPS, TREE, TUNE } from '../src/core/content';
 import * as E from '../src/core/economy';
-import { Journal, type Buy } from '../src/core/journal';
-import { writeFileSync } from 'node:fs';
-/** Joueur simulé : 2 achats par seconde au plus, bons choix mais pas parfaits. */
+/**
+ * Joueur simulé, calqué sur une vraie partie suivie : il garde le doigt appuyé, dépense dès qu'il peut,
+ * fusionne souvent, tourne entre ses maps et débloque la suivante aussitôt.
+ * Réglage : CIBLES='10,35,90,180' fixe les prix des maps pour qu'elles s'ouvrent à ces minutes-là.
+ * Essais : TUNE='{"upGrowth":1.5}' MAPS='[[coût,valeur,"déblocage"],…]' npm run pace -- heures
+ */
 if (process.env.TUNE) Object.assign(TUNE, JSON.parse(process.env.TUNE));
-if (process.env.UNLOCK) process.env.UNLOCK.split(',').forEach((u, i) => { MAPS[i + 1].unlock = u; });
-const s = E.newState(); const HOURS = +(process.argv[2] ?? 3);
-const J = process.env.JOURNAL ? new Journal() : null; const all: unknown[] = [];
-let lastG = D(8); let bestGain = D(0), since = 0, idleGap = 0, worstGap = 0, firstBuy = 0; const log = (m: string) => console.log(fmtTime(s.time).padEnd(12), m);
-const critF = () => 1 + (0.01 + 0.02 * E.lv(s, 'f1')) * (9 + 5 * E.lv(s, 'f2'));
-const comboF = (i: number) => 1 + ((i === 1 ? 2 : 0) + 0.5 * E.lv(s, 'f5')) * 0.6;
-const rate = () => { let r = E.idleRate(s, s.current); r = r.add(E.mapRate(s, s.current).mul(critF() * comboF(s.current) * (1 + 0.08 * E.lv(s, 'p2')))); return r; };
-let last = '';
+if (process.env.MAPS) (JSON.parse(process.env.MAPS) as [number, number, string][]).forEach(([c, v, u], i) => Object.assign(MAPS[i], { cost: c, value: v, unlock: u }));
+const AIM = process.env.CIBLES?.split(',').map(Number), SHARE = +(process.env.PART ?? 1000), BACK = +(process.env.RETOUR ?? 20);
+if (AIM) MAPS.forEach((m, i) => { if (i) m.unlock = '1e9999'; });
+const HOURS = +(process.argv[2] ?? 4), s = E.newState();
+const SPECIAL = [1, 2.6, 1.8, 1.3, 1.2]; // effet moyen de la règle de chaque map, mesuré
+const log = (m: string) => console.log(fmtTime(s.time).padEnd(11), m);
+/** Rendement d'une map : plus de trampolines, plus de rebonds ; critiques, pièces rares et combos de l'arbre. */
+function eff(i: number): number {
+  const m = s.maps[i], l = (id: string) => E.lv(s, id), full = m.levels.filter(x => x).length / m.levels.length;
+  const cf = 10 + 5 * l('f2'), crit = 1 + (0.01 + 0.02 * l('f1')) * (cf * (1 + 0.1 * l('f4') * cf) - 1);
+  const rareTime = Math.min(0.5, 0.02 * (1 + 0.5 * l('f3')) * (i === 4 ? 5 : 1)) + (l('f8') ? 0.1 : 0);
+  return (0.62 + full) * SPECIAL[i] * crit * (1 + rareTime * (19 + 10 * l('f6'))) * (1 + 0.4 * l('f5')) * (1 + 0.08 * l('p2')) * (l('p7') ? 1.3 : 1) * (l('p8') ? 1.8 : 1);
+}
+let stay = 0, peak = D(0), since = 0, gap = 0, worst = 0, buys = 0; const tokens: number[] = [];
 for (let t = 0; t < HOURS * 3600; t++) {
-  J?.tick(s, 1); if (J && J.d.queue.length) all.push(...J.d.queue.splice(0));
-  s.time++; s.runTime++; E.earn(s, rate(), s.current); since++;
-  let bought = false;
+  s.time++; s.runTime++;
+  s.maps.forEach((m, i) => { m.eff = eff(i); });
+  E.earn(s, E.mapRate(s, s.current), s.current); E.earnIdle(s, s.current, 1);
+  let n = 0;
   const nm = E.nextMap(s);
-  if (nm > 0 && E.unlockMap(s, nm)) { log(`map ${MAPS[nm].name} (prestiges ${s.refontes})`); bought = true; }
-  // va sur la map la plus rentable
-  let bm = 0, br = D(-1); s.maps.forEach((m, i) => { if (m.unlocked) { const r = E.mapRate(s, i); if (r.gt(br)) { br = r; bm = i; } } });
-  s.current = bm;
-  for (let a = 0; a < 2; a++) {
-    // meilleur rapport gain / coût parmi tout ce qui est visible
-    let pick: (() => unknown) | null = null, score = D(0), price = D(0); const base = rate();
-    const um = E.nextMap(s); if (um > 0 && D(MAPS[um].unlock).sub(s.money).lt(base.mul(240))) break;
-    s.maps.forEach((m, i) => {
-      if (!m.unlocked) return;
-      const test = (cost: any, kind: Buy, slot: number, act: () => unknown) => {
-        const wait = D(cost).sub(s.money);
-        if (wait.gt(base.mul(120))) return;
-        const save = JSON.stringify([m.coins, m.levels, m.bought]), mo = s.money;
-        s.money = D(cost).mul(2); act(); const g = rate().sub(base).div(cost); [m.coins, m.levels, m.bought] = JSON.parse(save); s.money = mo;
-        if (g.gt(score)) { score = g; pick = () => { s.current = i; const done = J?.buying(s, kind, slot); act(); done?.(); }; price = D(cost); }
-      };
-      test(E.coinCost(s, i), 'coin', -1, () => E.buyCoin(s, i));
-      if (E.mergePair(m)) test(E.mergeCost(s, i), 'merge', -1, () => { E.merge(s, i); });
-      const k = E.nextSlot(m); if (k >= 0) test(E.slotCost(i, k), 'slot', k, () => E.buySlot(s, i));
-      m.levels.forEach((l, q) => { if (l) test(E.upCost(s, i, q), 'up', q, () => E.upgrade(s, i, q)); });
-    });
-    if (pick && s.money.lt(price)) break; // il économise
-    // une fusion peut être utile même si le gain immédiat est nul
-    if (!pick) { break; }
-    (pick as () => unknown)(); bought = true; if (!firstBuy) { firstBuy = t; log('premier achat'); }
+  if (AIM && nm > 0 && MAPS[nm].unlock === '1e9999' && s.time >= AIM[nm - 1] * 60) {
+    // Prix = deux fois le record ; premiers achats = une petite part de ce prix, remboursés en BACK secondes.
+    const two = (x: D) => +`${x.mantissa.toFixed(0)}e${x.e}`, U = s.best.mul(2); MAPS[nm].unlock = `${U.mantissa.toFixed(0)}e${U.e}`; MAPS[nm].cost = two(U.div(SHARE * TUNE.coinCost));
+    MAPS[nm].value = 1; MAPS[nm].value = two(E.coinCost(s, nm).div(E.mapMult(s, nm).mul(0.7 * SPECIAL[nm] * BACK)));
   }
-  if (bought) { worstGap = Math.max(worstGap, idleGap); idleGap = 0; } else idleGap++;
-  const g = E.refonteGain(s);
-  // refait quand le gain par minute baisse nettement
-  const pm = g.div(s.runTime);
-  if (pm.gt(bestGain)) { bestGain = pm; since = 0; }
-  if (g.gte(lastG.mul(1.5)) && s.runTime > 900 && since > 120) {
-    if (true) log(`prestige ${s.refontes + 1} : +${fmt(g)} jetons, gagné ${fmt(s.run)}, attente max ${worstGap} s`);
-    lastG = g; E.refonte(s); bestGain = D(0); since = 0; worstGap = idleGap = 0;
-    for (let c = 0; c < 500; c++) { const o = TREE.filter(x => E.nodeBuyable(s, x.id)).sort((a, b) => E.nodeCost(s, a.id).cmp(E.nodeCost(s, b.id)))[0]; if (!o) break; E.buyNode(s, o.id); }
+  if (nm > 0 && E.unlockMap(s, nm)) { log(`map ${nm + 1} débloquée (prestiges ${s.refontes}, gains/s ${fmt(E.mapRate(s, s.current).add(E.idleRate(s, s.current)))})`); s.current = nm; stay = 0; n++; }
+  if (++stay > 25) { stay = 0; const open = s.maps.filter(m => m.unlocked).length; s.current = (s.current + open - 1) % open; }
+  const i = s.current;
+  for (let a = 0; a < +(process.env.ACHATS ?? 14); a++) {
+    let ok = false;
+    if (E.nextSlot(s.maps[i]) >= 0 && E.buySlot(s, i) >= 0) ok = true;
+    else if (a % 3 === 0 && E.buyCoin(s, i)) ok = true;
+    else if (a % 3 === 1 && s.maps[i].coins.length > 5 && E.merge(s, i)) ok = true;
+    else if (E.upgrade(s, i, E.cheapest(s, i))) ok = true;
+    if (ok) n++;
   }
-  if (t % 3600 === 1800 || [60, 180, 300, 600, 900].includes(t)) log(`… argent/s ${fmt(rate())}, niveaux ${s.maps.filter(m => m.unlocked).map(E.mapLevel)}, pièces ${s.maps.filter(m => m.unlocked).map(m => m.coins.length)} (rang ${Math.max(...s.maps[0].coins) + 1}), prestiges ${s.refontes}, nœuds ${Object.keys(s.tree).length}, 1re refonte dispo ${fmt(g)}`);
+  for (let k = 0; k < 4; k++) E.autoStep(s);
+  buys += n; if (n) { worst = Math.max(worst, gap); gap = 0; } else gap++;
+  const g = E.refonteGain(s), pm = g.div(s.runTime + 60);
+  if (pm.gt(peak)) { peak = pm; since = 0; } else since++;
+  if (g.gte(8) && since > 120 && g.gte((tokens.at(-1) ?? 0) * 1.1)) {
+    log(`prestige ${s.refontes + 1} après ${fmtTime(s.runTime)} : +${fmt(g)} jetons, gagné ${fmt(s.run)}, pause max ${fmtTime(worst)}`);
+    tokens.push(g.toNumber()); E.refonte(s); peak = D(0); since = worst = gap = 0;
+    for (;;) { const o = TREE.filter(x => E.nodeBuyable(s, x.id)).sort((a, b) => E.nodeCost(s, a.id).cmp(E.nodeCost(s, b.id)))[0]; if (!o) break; E.buyNode(s, o.id); }
+  }
+  if ([60, 180, 300, 600].includes(t) || t % 1800 === 900) log(`… gains/s ${fmt(E.mapRate(s, i).add(E.idleRate(s, i)))}, niveaux ${s.maps.filter(m => m.unlocked).map(E.mapLevel)}, pièces ${s.maps.filter(m => m.unlocked).map(m => `${m.coins.length} (${Math.max(...m.coins) + 1})`)}, nœuds ${Object.keys(s.tree).length}, achats ${buys}`);
 }
 
-if (J) { all.push(J.d.cur); writeFileSync(process.env.JOURNAL!, JSON.stringify(all)); }
+if (AIM) console.log('MAPS', JSON.stringify(MAPS.map(m => [m.cost, m.value, m.unlock])));

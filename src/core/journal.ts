@@ -75,7 +75,7 @@ export class Journal {
     this.lastRun = s.run; this.lastTime = s.time;
     const keep = this.burst;
     this.add(s, 'snap', { m: s.current, money: lg(s.money), run: lg(s.run), rate: lg(total(s)), real: real && lg(real), taps: this.taps, tokens: lg(s.tokens), pr: s.refontes,
-      maps: s.maps.filter(m => m.unlocked).map(m => ({ c: m.coins.length, top: Math.max(...m.coins) + 1, l: m.levels, eff: r3(m.eff) })) });
+      maps: s.maps.filter(m => m.unlocked).map(m => ({ c: m.coins.length, top: Math.max(...m.coins) + 1, l: m.levels.slice(), eff: r3(m.eff) })) });
     this.burst = keep; this.taps = 0;
   }
   /** Ce qu'il reste à envoyer, du plus ancien au plus récent. */

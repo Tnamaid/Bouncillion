@@ -108,7 +108,7 @@ export function panels(h: Hooks) {
     } else if (open === 'melt') {
       const p = $('p-melt'), b = p.querySelector('button')!, ok = gain.gte(1);
       set(p.querySelector('.huge'), `+${fmt(gain)}`);
-      set(p.querySelector('.sub'), ok ? `jetons pour ${fmt(s.run)} gagnés en ${fmtTime(s.runTime)}` : `Possible à partir de ${fmt(D(1e9))} gagnés. Tu en es à ${fmt(s.run)}.`);
+      set(p.querySelector('.sub'), ok ? `jetons pour ${fmt(s.run)} gagnés en ${fmtTime(s.runTime)}` : `Possible à partir de ${fmt(E.refonteFrom(s))} gagnés. Tu en es à ${fmt(s.run)}.`);
       b.disabled = !ok; b.classList.toggle('red', armed === 'melt'); set(b, !ok ? 'Pas encore' : armed === 'melt' ? 'Oui, tout échanger' : 'Faire un prestige');
     } else if (open === 'opts') {
       document.querySelectorAll<HTMLButtonElement>('[data-o]').forEach(b => {

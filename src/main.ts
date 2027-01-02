@@ -1,6 +1,6 @@
 import './ui/style.css';
 import { fmt, fmtAge, fmtTime, type D } from './core/num';
-import { MAPS, TUNE } from './core/content';
+import { BALANCE, MAPS, TUNE } from './core/content';
 import * as E from './core/economy';
 import { deserialize, offline, serialize } from './core/save';
 import { Play } from './play';
@@ -28,10 +28,10 @@ function start(data: any): void {
   const boot = (n: E.State) => { s = n; log.on = s.track; play = new Play(s); play.onTier = x => { toast(`Nouveau palier : ${x} !`); chord(5); play.burst(200, 250, '#ffc93c', 50); }; setSound(s.sound); paint(); };
   const away = () => { const r = offline(s, Date.now()); if (r.sec >= 60) log.add(s, 'away', { sec: Math.round(r.sec), gain: lg(r.gain) }); if (r.sec >= 60 && r.gain.gte(1)) toast(`${fmtTime(r.sec)} d'absence : +${fmt(r.gain)}`, 5000); };
 
-  boot(s); log.add(s, 'open', { w: innerWidth, h: innerHeight }); away();
+  boot(s); log.add(s, 'open', { bal: BALANCE, w: innerWidth, h: innerHeight }); away();
   const sync = new Sync(() => log, saveLog);
   const cv = $<HTMLCanvasElement>('cv'), ren = new Renderer(cv);
-  const ui = panels({ play: () => play, go, save, toast, load: n => { n.seen = Date.now(); log.restart(); boot(n); log.add(s, 'start', { time: Math.round(s.time) }); save(); hud(); },
+  const ui = panels({ play: () => play, go, save, toast, load: n => { n.seen = Date.now(); log.restart(); boot(n); log.add(s, 'start', { bal: BALANCE, time: Math.round(s.time) }); save(); hud(); },
     note: (k, x) => { log.add(s, k, x); }, track: on => { log.on = on; }, journal: () => ({ count: log.d.count, state: sync.state, text: log.text() }) });
 
   // Achats : un appui, ou garder appuyé pour enchaîner.

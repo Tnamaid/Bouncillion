@@ -18,6 +18,7 @@ describe('journal', () => {
     buy(); s.time = 25.5; buy(); s.time = 40; buy();
     const e = j.d.cur.ev as any[]; expect(e.length).toBe(2); expect(e[0]).toMatchObject({ k: 'buy', b: 'coin', n: 2, wait: 15, had: 3 }); expect(e[1].n).toBe(1);
   });
+  it('garde les niveaux du moment, même si la partie continue', () => { const s = E.newState(), j = new Journal(); j.tick(s, 1); s.maps[0].levels[0] = 99; expect((j.d.cur.ev[0] as any).maps[0].l[0]).toBe(1); });
   it('un achat refusé ne laisse pas de trace', () => { const s = E.newState(), j = new Journal(); j.buying(s, 'coin', -1); expect(j.d.cur.ev.length).toBe(0); });
   it('coupé, il ne note rien', () => { const s = E.newState(), j = new Journal(); j.on = false; j.add(s, 'x'); j.tick(s, 60); j.buying(s, 'coin', -1)(); expect(j.d.count).toBe(0); });
   it('découpe en blocs, survit au rechargement et à une nouvelle partie', () => {

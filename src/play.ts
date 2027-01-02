@@ -108,7 +108,7 @@ export class Play {
     this.window += dt;
     if (this.window >= 5) { // rendement réel, utilisé quand la map n'est plus affichée
       const x = this.windowGain.div(E.perHitSecond(s, s.current).mul(this.window)).toNumber();
-      if (Number.isFinite(x)) this.map.eff = Math.max(0.05, Math.min(999, this.map.eff * 0.85 + x * 0.15));
+      if (Number.isFinite(x)) this.map.eff = Math.max(0.05, Math.min(1e6, this.map.eff * 0.85 + x * 0.15));
       this.window = 0; this.windowGain = D(0);
     }
     const before = this.tier; this.tier = Math.max(before, tierOf(s.best));

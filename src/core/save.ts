@@ -35,7 +35,7 @@ export function deserialize(text: string | null): State | null {
       if (c.length) { m.coins = c; tighten(m); }
     }
     if (Array.isArray(p.levels)) m.levels = m.levels.map((d, k) => int(p.levels[k], d, d));
-    if (typeof p.eff === 'number' && p.eff > 0 && p.eff < 1000) m.eff = p.eff;
+    if (typeof p.eff === 'number' && p.eff > 0 && p.eff <= 1e6) m.eff = p.eff;
     m.earned = num(p.earned) ?? m.earned;
     // Anciennes parties : la première map date du début de la partie, les autres de maintenant.
     m.since = int(p.since, 1, Date.now() - (i === 0 ? int(o.time, 0, 0) * 1000 : 0));

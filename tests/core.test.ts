@@ -32,8 +32,8 @@ describe('économie', () => {
     for (let i = 0; i < 20; i++) E.buySlot(s, 0);
     expect(E.nextSlot(s.maps[0])).toBe(-1); expect(E.buySlot(s, 0)).toBe(-1);
   });
-  it('+2 % par niveau et ×2 tous les 25 niveaux', () => {
-    expect(E.givenBonus(10).toNumber()).toBeCloseTo(1.2); expect(E.givenBonus(25).toNumber()).toBeCloseTo(3);
+  it('+2 % par niveau et ×2 tous les 100 niveaux', () => {
+    expect(E.givenBonus(10).toNumber()).toBeCloseTo(1.2); expect(E.givenBonus(99).toNumber()).toBeCloseTo(2.98); expect(E.givenBonus(100).toNumber()).toBeCloseTo(6);
   });
   it("une map aide les autres mais pas elle-même", () => {
     const s = rich(); s.maps[1].unlocked = true;
@@ -78,7 +78,9 @@ describe('arbre et prestige', () => {
     expect(s.tree.p1).toBe(2); expect(E.mapLevel(s.maps[0])).toBe(1); expect(E.refonte(s)).toBe(false);
   });
   it('attendre rapporte davantage', () => {
-    const s = E.newState(); s.run = D(1e12); const a = E.refonteGain(s); s.run = D(1e30); expect(E.refonteGain(s).gt(a)).toBe(true);
+    const s = E.newState(); s.run = D(1e14); const a = E.refonteGain(s); s.run = D(1e30); expect(E.refonteGain(s).gt(a)).toBe(true);
+    s.run = E.refonteFrom(s).mul(1.01); expect(E.refonteGain(s).eq(1)).toBe(true); s.run = E.refonteFrom(s).mul(0.9); expect(E.refonteGain(s).eq(0)).toBe(true);
+    s.run = D(0); expect(E.refonteGain(s).eq(0)).toBe(true); s.run = D('1e900'); expect(E.refonteGain(s).lt(1e5)).toBe(true);
   });
   it("l'automatisation garde les trois quarts de l'argent", () => {
     const s = E.newState(); s.tree.a1 = 1; s.money = E.coinCost(s, 0).mul(3); expect(E.autoStep(s)).toEqual([]);

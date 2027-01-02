@@ -1,4 +1,6 @@
 /** Toutes les valeurs d'équilibrage sont ici. */
+/** À augmenter à chaque changement d'équilibrage : le suivi de partie le note. */
+export const BALANCE = 2;
 export const TUNE = {
   crowd: 60,               // au-delà, le contenant se remplit et chaque pièce coûte vite plus cher
   autoMergeAt: 60,
@@ -6,14 +8,15 @@ export const TUNE = {
   coinCost: 12, coinCostGrowth: 1.25, coinCostAccel: 1.005, coinsPerRank: 12,
   coinGap: 3,              // écart maximal entre la meilleure pièce et la plus faible
   mergeCostShare: 2,
-  upCost: 15, upGrowth: 1.45, upAccel: 1.015, slotPower: 2.2, slotUp: 4, slotScale: 8,
+  upCost: 15, upGrowth: 1.45, upAccel: 1.015, slotPower: 2.2, slotUp: 4, slotScale: 4,
   powerStep: 5,            // un trampoline double sa puissance tous les 5 niveaux
-  milestone: 25,           // bonus aux autres maps : ×2 tous les 25 niveaux
+  milestone: 100,          // bonus aux autres maps : ×2 tous les 100 niveaux
   bonusPerLevel: 0.02,
   leftRate: 0.5,
   offlineHours: 8,
   hitsPerCoin: 0.6,        // rendement supposé avant toute mesure
-  tokenBase: 1e9, tokenPow: 0.05, tokenMul: 4,
+  tokenFrom: 9, tokenMul: 0.6, tokenPow: 1.7, // jetons = mul × (chiffres gagnés au-delà de 10^9)^pow
+  startBoost: 30,
 };
 
 export interface MapDef {
@@ -26,13 +29,13 @@ const SLOTS = [0, 40, 400, 5e3, 8e4, 2e6, 8e7, 4e9, 3e11, 3e13, 4e15, 6e17, 1e20
 export const MAPS: MapDef[] = [
   { id: 'bol', name: 'Le Bol', perk: 'La map de départ, sans règle spéciale.', unlock: '0', cost: 1, value: 1,
     slotCosts: SLOTS.slice(0, 11) },
-  { id: 'entonnoir', name: "L'Entonnoir", perk: "Combo : les rebonds rapprochés rapportent jusqu'à 3 fois plus.", unlock: '2e6', cost: 4e2, value: 60,
+  { id: 'entonnoir', name: "L'Entonnoir", perk: "Combo : les rebonds rapprochés rapportent jusqu'à 3 fois plus.", unlock: '6e6', cost: 600, value: 70,
     slotCosts: SLOTS.slice(0, 11) },
-  { id: 'sablier', name: 'Le Sablier', perk: 'Une pièce qui passe le goulot fait un critique assuré.', unlock: '3e13', cost: 1e8, value: 2e6,
+  { id: 'sablier', name: 'Le Sablier', perk: 'Une pièce qui passe le goulot fait un critique assuré.', unlock: '4e10', cost: 4e6, value: 3e4,
     slotCosts: SLOTS.slice(0, 11) },
-  { id: 'escalier', name: "L'Escalier", perk: "Chaque trampoline différent touché d'affilée augmente le gain.", unlock: '1e29', cost: 1e18, value: 1e14,
+  { id: 'escalier', name: "L'Escalier", perk: "Chaque trampoline différent touché d'affilée augmente le gain.", unlock: '6e15', cost: 5e11, value: 1e7,
     slotCosts: SLOTS.slice(0, 13) },
-  { id: 'couronne', name: 'La Couronne', perk: 'Les pièces rares y sont 5 fois plus fréquentes.', unlock: '1e51', cost: 1e33, value: 1e26,
+  { id: 'couronne', name: 'La Couronne', perk: 'Les pièces rares y sont 5 fois plus fréquentes.', unlock: '5e26', cost: 4e22, value: 1e13,
     slotCosts: SLOTS.slice(0, 13) },
 ];
 
@@ -76,7 +79,7 @@ export const TREE: Node[] = [
   n('auto', 'a6', 'Nuit longue', 'Gains hors ligne pendant 4 h de plus par niveau.', 4, 6, 2.2, ['a3'], 2, 2),
   n('auto', 'a7', "Chef d'orchestre", "L'automatisation travaille dans toutes les maps à la fois.", 1, 50, 1, ['a4'], 0, 3, true),
   n('auto', 'a8', 'Héritage', 'Après un prestige, garde 20 % des niveaux de tes trampolines.', 1, 90, 1, ['a6'], 2, 3, true),
-  n('auto', 'a9', 'Coup de pouce', 'Commence après chaque prestige avec 1 000 fois plus d\'argent par niveau.', 5, 20, 2.6, ['a5'], 1, 3),
+  n('auto', 'a9', 'Coup de pouce', 'Commence après chaque prestige avec 30 fois plus d\'argent par niveau.', 5, 20, 2.6, ['a5'], 1, 3),
   n('auto', 'a10', 'Réseau infini', 'Tous les gains ×2 par niveau. Sans limite.', Infinity, 150, 3.2, ['a7', 'a8', 'a9'], 1, 4),
 ];
 export const NODE: Record<string, Node> = Object.fromEntries(TREE.map(x => [x.id, x]));
