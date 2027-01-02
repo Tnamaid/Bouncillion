@@ -26,7 +26,7 @@ export function panels(h: Hooks) {
     h.go(i); h.save(); if (innerWidth < 900) show(null); update();
   }));
   // Arbre
-  $('p-tree').innerHTML = `<p class="tok"></p><div class="branches">${BR.map(([b, n]) => `<button data-b="${b}">${n}</button>`).join('')}</div><div id="tree"></div><div id="detail"><h3></h3><p></p><button class="btn"></button></div>`;
+  $('p-tree').innerHTML = `<div class="branches">${BR.map(([b, n]) => `<button data-b="${b}">${n}</button>`).join('')}</div><div id="tree"></div><div id="detail"><h3></h3><p></p><button class="btn"></button></div>`;
   const tree = $('tree');
   const build = () => {
     const list = TREE.filter(x => x.branch === branch), X = (c: number) => `${(c * 2 + 1) * 100 / 6}%`, Y = (r: number) => r * 92 + 46;
@@ -84,6 +84,8 @@ export function panels(h: Hooks) {
     const s = st(), nm = E.nextMap(s), gain = E.refonteGain(s);
     document.querySelector('[data-p=maps]')!.classList.toggle('dot', nm > 0 && s.money.gte(MAPS[nm].unlock));
     document.querySelector('[data-p=tree]')!.classList.toggle('dot', E.anyNode(s));
+    const own = `${fmt(s.tokens)} jeton${s.tokens.gte(2) ? 's' : ''}`;
+    set($('ptok'), open === 'tree' ? own : open === 'melt' ? (gain.gte(1) ? `${own} (+${fmt(gain)})` : own) : '');
     if (open === 'maps') {
       const key = s.maps.map(m => m.unlocked + m.levels.map(l => +(l > 0)).join('')).join();
       if (key !== thumbs) { thumbs = key; rows.forEach((r, i) => thumb(r.querySelector('canvas')!, i, s.maps[i].levels, !s.maps[i].unlocked)); }
@@ -94,7 +96,6 @@ export function panels(h: Hooks) {
         b.disabled = i === s.current || (!m.unlocked && (i !== nm || s.money.lt(MAPS[i].unlock)));
       });
     } else if (open === 'tree') {
-      set($('p-tree').querySelector('.tok'), `${fmt(s.tokens)} jeton${s.tokens.gte(2) ? 's' : ''}`);
       document.querySelectorAll<HTMLElement>('[data-b]').forEach(b => b.classList.toggle('on', b.dataset.b === branch));
       tree.querySelectorAll<HTMLElement>('.node').forEach(n => {
         const id = n.dataset.n!, x = NODE[id], l = E.lv(s, id);
